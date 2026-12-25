@@ -7,7 +7,8 @@
     "build": "next build",
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test-all.mts",
-    "postbuild": "node scripts/fix-export-paths.mts"
+    "postbuild": "node scripts/fix-export-paths.mts",
+    "deploy": "npm run build && npx --yes wrangler@4.177.0 deploy"
   },
   "dependencies": {
     "@fontsource/sofia-sans": "5.3.1",

@@ -93,6 +93,7 @@ Ana sayfa ve site haritası `meta.ts` bilgilerinden oluşur.
 ```
 npm run dev
 npm run build
+npm run deploy                   (derler ve Cloudflare'a yayınlar)
 node scripts/test-puzzles.mts    (Node 22.18 veya üzeri)
 ```
 

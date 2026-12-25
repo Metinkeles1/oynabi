@@ -1,0 +1,12 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "oynabi",
+  "compatibility_date": "2026-12-17",
+  // Sunucu kodu yok: yalnızca derlenen dosyalar yayınlanır.
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": true,
+  "preview_urls": false
+}
