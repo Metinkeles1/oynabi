@@ -1,0 +1,110 @@
+# Günlük oyun sitesi (geçici ad: Günün Oyunu)
+
+## Amaç
+
+- Telefonda tek dokunuşla, üye olmadan oynanan ve her gün geri dönülen oyunlar.
+- İlk amaç reklam değil: site, SEO ve geri gelen oyuncu.
+- 31 Mart 2027 kontrolü: günde 200 düzenli oyuncu yoksa oyun türü veya tanıtım değişir.
+
+## Teknoloji
+
+- Next.js 16 (App Router) + TypeScript, statik çıktı (`output: "export"`).
+- `cacheComponents` ve `partialPrefetching` açılmaz.
+- Site arayüzü: Tailwind CSS 4.
+- Bütün oyunlar: **Phaser 4** + TypeScript.
+- Kayıt: `localStorage` (her erişim `try/catch` içinde). Sunucu yok.
+- Yayın: Cloudflare, `out/` klasörü. Analiz: Cloudflare Web Analytics.
+
+## Next.js ve Phaser kuralları
+
+- Next.js kodu yazmadan önce `node_modules/next/dist/docs/` içindeki ilgili rehberi oku.
+- Phaser 3 kodu yazma. Emin değilsen `node_modules/phaser` içindeki tiplere bak.
+- İçe aktarma: `import * as Phaser from "phaser"`.
+- Oyun bileşeni `"use client"` olur. `next/dynamic` + `ssr: false` çağrısı da client bileşeninde durur.
+- `useEffect` temizliğinde `game.destroy(true)` çağır.
+- Phaser yalnızca oyun sayfasında yüklenir (denemede sıkıştırılmış yaklaşık 400 KB).
+
+## Klasör düzeni
+
+```
+src/games/<slug>/rules.ts     saf oyun kuralları (Phaser ve React yok)
+src/games/<slug>/scene.ts     Phaser sahnesi
+src/games/<slug>/meta.ts      ad, açıklama, kategori, kapak
+src/app/oyunlar/<slug>/       SEO metni ve oyun yükleyici
+src/components/GameShell.tsx  başlık, seri, paylaş, nasıl oynanır
+scripts/                      kural testleri
+```
+
+Ana sayfa ve site haritası `meta.ts` bilgilerinden oluşur.
+
+## Oyun sırası
+
+| Sıra | Oyun | Slug | Hedef tarih |
+| --- | --- | --- | --- |
+| 1 | Renk Sıralama | renk-siralama | 31 Aralık 2026 |
+| 2 | Engelden Kaç | engelden-kac | 14 Ocak 2027 |
+| 3 | Mangala | mangala | 14 Ocak 2027 |
+| 4 | Blok Yerleştirme | blok-yerlestirme | 15 Şubat 2027 |
+| 5 | Dokuz Taş | dokuz-tas | 15 Şubat 2027 |
+| 6 | Sayı Birleştirme | sayi-birlestirme | 15 Şubat 2027 |
+| 7 | Günün Kelimesi | gunun-kelimesi | 15 Şubat 2027 |
+
+## İlk oyun: Renk Sıralama
+
+- Tüp kapasitesi 4, boş tüp sayısı 2.
+- Renk sayısı: Pazartesi–Salı 5, Çarşamba–Perşembe 6, Cuma–Cumartesi 7, Pazar 8.
+- Aynı gün herkese aynı bölüm. Bölüm Türkiye saatiyle 00:00'da değişir.
+- Yalnızca çözülebilen bölüm yayınlanır; test iki yıllık bölümü kontrol eder.
+- Geri al, baştan başla, günlük seri, sonucu paylaş.
+- Her renge ayrı sembol (renk körleri için).
+- Bilye tüpe düşünce hafifçe zıplar. Bölüm bitince kutlama olur.
+
+## Görsel stil (onay bekliyor)
+
+- Ana fikir: günün oyunu yırtmalı takvim yaprağında durur. Pazar günü tarih kırmızıdır.
+- Zemin `#D9E4E8`, kâğıt `#FFFFFF`, mürekkep `#182230`, kırmızı `#B92A24`, mavi `#17477E`.
+- Yazı tipleri: Sofia Sans ve Sofia Sans Extra Condensed (`@fontsource` paketlerinden).
+- Animasyon 150–250 ms. `prefers-reduced-motion` desteklenir. Ses varsayılan olarak kapalıdır.
+- Koyu ve açık tema.
+
+## SEO
+
+- Her oyunun kendi sayfası vardır: `/oyunlar/<slug>`. Kategoriler: `/kategori/<ad>`.
+- Her sayfada başlık, açıklama, canonical ve paylaşım görseli bulunur.
+- `sitemap.ts`, `robots.ts` ve `VideoGame` yapılandırılmış verisi eklenir.
+- Nasıl oynanır, ipuçları ve sık sorulanlar canvas dışında, normal HTML metni olarak yazılır.
+
+## Kalite hedefleri
+
+- Mobil PageSpeed 90 üzeri, ana içerik 2,5 saniyeden kısa sürede görünür.
+- Dokunma alanı en az 44 px.
+- Her oyunun kuralları otomatik test edilir.
+
+## Çalışma düzeni
+
+- Her oturumda tek oyun veya tek konu.
+- Büyük işte önce kısa plan sun, onaydan sonra yaz.
+- Bitirmeden önce: `npm run build`, kural testi, telefon genişliğinde deneme.
+- Yeni bağımlılık eklemeden önce sor.
+- Arayüz metinleri ve açıklamalar Türkçe, kod adları İngilizce.
+
+## Komutlar
+
+```
+npm run dev
+npm run build
+node scripts/test-puzzles.mts    (Node 22.18 veya üzeri)
+```
+
+## Yapılmayacaklar
+
+- Başka bir oyunun adı, karakteri, görseli veya sesi kopyalanmaz.
+- Kullanım hakkı belli olmayan görsel, ses veya yazı tipi kullanılmaz. Kenney (CC0) uygundur.
+- Bahis ve para ödülü yok.
+
+## Açık kararlar (tahmin yürütme, sor)
+
+- Site adı ve alan adı.
+- Görsel stil onayı.
+- Mangala ve Dokuz Taş: öneri, bilgisayara karşı ve aynı telefonda iki kişi. Çevrim içi rakip yok.
+- İletişim e-postası.

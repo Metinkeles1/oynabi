@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+:root {
+  --ground: #d9e4e8;
+  --paper: #ffffff;
+  --paper-under: #eef2f4;
+  --ink: #182230;
+  --ink-soft: #4a5868;
+  --red: #b92a24;
+  --binding: #b92a24;
+  --blue: #17477e;
+  --on-blue: #ffffff;
+  --shadow: rgb(24 34 48 / 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #10171f;
+    --paper: #1d2833;
+    --paper-under: #2a3744;
+    --ink: #e9eff3;
+    --ink-soft: #a9b7c4;
+    --red: #f07a72;
+    --blue: #9cc4f2;
+    --on-blue: #10171f;
+    --shadow: rgb(0 0 0 / 0.4);
+  }
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-paper: var(--paper);
+  --color-paper-under: var(--paper-under);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-red: var(--red);
+  --color-binding: var(--binding);
+  --color-blue: var(--blue);
+  --font-sans: "Sofia Sans", system-ui, sans-serif;
+  --font-display: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+  --shadow-leaf: 0 2px 8px var(--shadow);
+  --drop-shadow-leaf: 0 6px 12px var(--shadow);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .font-display {
+    font-weight: 800;
+  }
+
+  .button {
+    display: inline-flex;
+    min-height: 3rem;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.25rem;
+    padding-inline: 1.5rem;
+    background: var(--blue);
+    color: var(--on-blue);
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 150ms ease-out;
+  }
+
+  .button:active {
+    transform: translateY(2px);
+  }
+
+  .text-link {
+    display: inline-flex;
+    min-height: 2.75rem;
+    align-items: center;
+    color: var(--blue);
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  /* Dünkü yapraktan ciltte kalan yırtık kenar. */
+  .torn-stub {
+    position: relative;
+    z-index: 1;
+    clip-path: polygon(
+      0 0, 100% 0, 100% 70%, 96% 55%, 91% 90%, 85% 55%, 79% 100%, 72% 60%, 66% 85%, 59% 58%,
+      52% 95%, 46% 60%, 39% 100%, 33% 55%, 26% 80%, 20% 55%, 13% 95%, 7% 60%, 3% 90%, 0 55%
+    );
+    filter: brightness(0.94);
+  }
+
+  .perforation {
+    border-top: 2px dashed var(--ink-soft);
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
