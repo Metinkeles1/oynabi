@@ -38,7 +38,7 @@ export function drawShapes(ctx: CanvasRenderingContext2D, shapes: Shape[]) {
 /** Bütün sahnelerin ortak işleri: tema, yazı, ekran boyu değişimi, dokunma ve temizlik. */
 export abstract class BoardScene extends Phaser.Scene {
   protected theme!: Theme;
-  private fonts!: { sans: string; display: string };
+  protected fonts!: { sans: string; display: string };
   private reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   private darkMode = window.matchMedia("(prefers-color-scheme: dark)");
   private cleanUps: (() => void)[] = [];

@@ -16,6 +16,7 @@ const loaders = {
   "otoparktan-cik": dynamic(() => import("@/games/otoparktan-cik/Game"), { ssr: false, loading: BoardLoading }),
   "tepe-yolu": dynamic(() => import("@/games/tepe-yolu/Game"), { ssr: false, loading: BoardLoading }),
   "tirtil-kacisi": dynamic(() => import("@/games/tirtil-kacisi/Game"), { ssr: false, loading: BoardLoading }),
+  "cop-adam-savasi": dynamic(() => import("@/games/cop-adam-savasi/Game"), { ssr: false, loading: BoardLoading }),
   "sayi-birlestirme": dynamic(() => import("@/games/sayi-birlestirme/Game"), { ssr: false, loading: BoardLoading }),
 };
 

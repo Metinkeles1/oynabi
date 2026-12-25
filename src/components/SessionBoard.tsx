@@ -46,12 +46,14 @@ type Props<Status, Event> = {
   replay?: () => void;
   message: (status: Status) => string;
   controls?: (status: Status) => ReactNode;
+  /** Tahtanın altına yerleşen düğmeler; sahne üstte kalan alana çizilir. */
+  dock?: (status: Status) => ReactNode;
   /** Oyun kaybedilince tahtanın üstünde çıkan kutu. */
   notice?: (status: Status) => Notice | null;
 };
 
 export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
-  const { slug, session, label, drag, tall, resultDelay = 2200, replay, message, controls, notice } = props;
+  const { slug, session, label, drag, tall, resultDelay = 2200, replay, message, controls, dock, notice } = props;
   const parentRef = useRef<HTMLDivElement>(null);
   const [load] = useState(() => props.load);
   const [loading, setLoading] = useState<"waiting" | "ready" | "failed">("waiting");
@@ -106,7 +108,8 @@ export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
   return (
     <>
       <div className="game-board" data-drag={drag || undefined} data-tall={tall || undefined}>
-        <div ref={parentRef} role="img" aria-label={label} className="absolute inset-0" />
+        <div ref={parentRef} role="img" aria-label={label} className={`absolute inset-x-0 top-0 ${dock ? "bottom-(--dock)" : "bottom-0"}`} />
+        {loading === "ready" && dock && <div className="absolute inset-x-0 bottom-0 h-(--dock)">{dock(status)}</div>}
         {loading === "waiting" && <LoadingMarbles />}
         {loading === "failed" && (
           <p role="alert" className="absolute inset-0 grid place-items-center p-6 text-center">

@@ -1,4 +1,5 @@
 import { blokYerlestirme } from "./blok-yerlestirme/meta";
+import { copAdamSavasi } from "./cop-adam-savasi/meta";
 import { dokuzTas } from "./dokuz-tas/meta";
 import { engeldenKac } from "./engelden-kac/meta";
 import { gununPisti } from "./gunun-pisti/meta";
@@ -14,6 +15,7 @@ import type { CategorySlug, GameMeta } from "./types";
 /** Ana sayfa, kategoriler ve site haritası bu listeden oluşur. Takvim yaprağı her gün sıradakini gösterir. */
 export const games: GameMeta[] = [
   renkSiralama,
+  copAdamSavasi,
   tirtilKacisi,
   gununPisti,
   mangala,
@@ -35,7 +37,7 @@ export const categories: Record<CategorySlug, { name: string; title: string; des
   strateji: {
     name: "Strateji",
     title: "Strateji Oyunları",
-    description: "Bilgisayara karşı veya aynı telefonda iki kişi oynanan ücretsiz masa oyunları.",
+    description: "Ücretsiz strateji oyunları: ordu kurup kale yıkma savaşı, bilgisayara karşı veya iki kişilik masa oyunları.",
   },
   kelime: {
     name: "Kelime",

@@ -1,0 +1,669 @@
+import * as Phaser from "phaser";
+import { playSound, vibrate } from "@/lib/sound";
+import { drawClouds, drawHills, drawSkyBackdrop } from "../engelden-kac/worlds";
+import { BoardScene, startGame, type Point } from "../kit";
+import { paletteColors } from "../palette";
+import { CASTLE, INK, TEAMS, battleWorlds, drawArrow, drawCastle, drawCoin, drawMine, drawStar, drawUnit, sizeOf, type Pose } from "./art";
+import { clock } from "./levels";
+import { CROWD, FIELD, MINE, SWING, type Effect, type Side, type Unit } from "./rules";
+import type { Session, SessionEvent } from "./session";
+
+type Ctx = CanvasRenderingContext2D;
+/** Savaş alanında kısa süre yaşayan süsler; x ve y savaş birimiyledir, y yukarı doğru artar. */
+type Spark = { x: number; y: number; dx: number; dy: number; fall: number; size: number; color: string; shape: "dot" | "star" | "plus" | "puff"; age: number; life: number };
+type Float = { x: number; y: number; text: string; color: string; age: number };
+type Fallen = { unit: Unit; age: number };
+type Ring = { x: number; y: number; color: string; age: number };
+
+/** Kameranın kalelerin arkasında gösterdiği pay */
+const EDGE = 4.2;
+const HUD = 58;
+/** Parmakla kaydırılan kamera bu kadar saniye sonra komutana döner. */
+const FREE_LOOK = 3.5;
+
+class BattleScene extends BoardScene {
+  private session: Session;
+  private px = 1;
+  private unit = 1;
+  private ground = 0;
+  private view = 1;
+  private camera = 5;
+  private looking = 0;
+  private clock = 0;
+  private shaking = 0;
+  private wallShake = [0, 0];
+  private lastHit = 0;
+  private shown = new Map<number, number>();
+  private sparks: Spark[] = [];
+  private floats: Float[] = [];
+  private fallen: Fallen[] = [];
+  private rings: Ring[] = [];
+  private banner: { text: string; color: string; age: number } | null = null;
+  private flag: { x: number; age: number } | null = null;
+  private layers: { images: Phaser.GameObjects.Image[]; speed: number; width: number; drift: number }[] = [];
+  private touch: { id: number; from: Point; last: number; moved: boolean; map: boolean } | null = null;
+
+  constructor(session: Session) {
+    super("cop-adam-savasi");
+    this.session = session;
+  }
+
+  private get world() {
+    return battleWorlds[this.session.battle.stage.world];
+  }
+
+  protected start() {
+    this.onCleanUp(this.session.subscribe(this.handleSession));
+    const draw = (renderer: Phaser.Renderer.Canvas.CanvasRenderer) => this.draw(renderer.gameContext);
+    this.game.events.on(Phaser.Core.Events.POST_RENDER, draw);
+    this.onCleanUp(() => this.game.events.off(Phaser.Core.Events.POST_RENDER, draw));
+
+    this.listen("pointerdown", (point, event) => {
+      if (this.touch) return;
+      this.game.canvas.setPointerCapture(event.pointerId);
+      const map = point.y < HUD * this.px;
+      this.touch = { id: event.pointerId, from: point, last: point.x, moved: false, map };
+      if (map) this.lookAtMap(point.x);
+    });
+    this.listen("pointermove", (point, event) => {
+      const { touch } = this;
+      if (touch?.id !== event.pointerId) return;
+      if (touch.map) return this.lookAtMap(point.x);
+      if (Math.abs(point.x - touch.from.x) > 9 * this.px) touch.moved = true;
+      if (!touch.moved) return;
+      this.look(this.camera - (point.x - touch.last) / this.unit);
+      touch.last = point.x;
+    });
+    this.listen("pointerup", (point, event) => {
+      const { touch } = this;
+      if (touch?.id !== event.pointerId) return;
+      this.touch = null;
+      if (!touch.map && !touch.moved) this.sendHero(this.camera + (point.x - this.scale.width / 2) / this.unit);
+    });
+    this.listen("pointercancel", () => (this.touch = null));
+    this.listenKeys((event) => {
+      const step = { ArrowLeft: -4, ArrowRight: 4 }[event.key];
+      const { hero } = this.session.battle;
+      if (!step || !hero) return;
+      event.preventDefault();
+      this.sendHero((this.session.battle.heroGoal ?? hero.x) + step);
+    });
+  }
+
+  private sendHero(x: number) {
+    if (!this.session.running) return;
+    this.session.sendHero(x);
+    this.flag = { x: this.session.battle.heroGoal!, age: 0 };
+    this.looking = 0;
+  }
+
+  private look(x: number) {
+    this.camera = this.clampCamera(x);
+    this.looking = FREE_LOOK;
+  }
+
+  private lookAtMap(x: number) {
+    const [left, width] = this.mapBox();
+    this.look(((x - left) / width) * FIELD);
+  }
+
+  private mapBox() {
+    const pad = 12 * this.px;
+    return [pad, this.scale.width - pad * 2];
+  }
+
+  private clampCamera(x: number) {
+    const half = this.view / 2;
+    return Math.max(half - EDGE, Math.min(FIELD + EDGE - half, x));
+  }
+
+  protected build() {
+    const { width, height } = this.scale;
+    this.px = 1 / this.scale.zoom;
+    this.unit = Math.min(height / 12.5, Math.max(width / 11, height / 18));
+    this.view = width / this.unit;
+    this.ground = height - this.unit * 2.9;
+    this.camera = this.clampCamera(this.camera);
+
+    const { world, unit } = this;
+    const name = `${this.session.battle.stage.world}-${width}-${height}`;
+    this.add.image(0, 0, this.texture(`battle-sky-${name}`, width, height, (ctx) => drawSkyBackdrop(ctx, width, height, world, unit * 1.2))).setOrigin(0);
+    this.layers = [];
+    const strip = (key: string, span: number, tall: number, y: number, speed: number, drift: number, draw: (ctx: Ctx, w: number, h: number) => void) => {
+      const w = Math.ceil(span);
+      const h = Math.ceil(tall);
+      this.texture(`battle-${key}-${name}`, w, h, (ctx) => draw(ctx, w, h));
+      const images = Array.from({ length: Math.ceil(width / w) + 1 }, () => this.add.image(0, y, `battle-${key}-${name}`).setOrigin(0));
+      this.layers.push({ images, speed, width: w, drift });
+    };
+    strip("clouds", Math.max(width, unit * 14), height * 0.32, HUD * this.px, 0.06, 0.25, (ctx, w, h) => drawClouds(ctx, w, h, world, unit * 1.3));
+    const tall = height * 0.42;
+    strip("far", unit * 20, tall, this.ground - tall + unit * 0.2, 0.18, 0, (ctx, w, h) => drawHills(ctx, w, h, world, unit, false));
+    strip("near", unit * 24, tall * 0.75, this.ground - tall * 0.75 + unit * 0.3, 0.42, 0, (ctx, w, h) => drawHills(ctx, w, h, world, unit, true));
+    this.placeLayers();
+  }
+
+  private placeLayers() {
+    for (const { images, speed, width, drift } of this.layers) {
+      const shift = (this.camera + EDGE) * this.unit * speed + this.clock * drift * this.unit;
+      images.forEach((image, i) => image.setX(Math.round(i * width - (((shift % width) + width) % width))));
+    }
+  }
+
+  // ---- Her kare ----
+
+  update(_time: number, delta: number) {
+    const { session } = this;
+    const seconds = Math.min(0.1, delta / 1000);
+    this.clock += seconds;
+    session.update(seconds);
+    const { battle } = session;
+    for (const effect of battle.effects.splice(0)) this.show(effect);
+
+    // Kurallar saniyede 30 adım ilerler; ekrandaki yer araları yumuşatır.
+    const ease = 1 - Math.exp(-seconds * 22);
+    const alive = new Set<number>();
+    for (const { id, x } of battle.units) {
+      alive.add(id);
+      const from = this.shown.get(id) ?? x;
+      this.shown.set(id, from + (x - from) * ease);
+    }
+    for (const id of this.shown.keys()) if (!alive.has(id)) this.shown.delete(id);
+
+    this.looking -= seconds;
+    if (this.looking <= 0 && !this.touch?.moved && !this.touch?.map) {
+      const target = this.clampCamera(this.focus());
+      this.camera += (target - this.camera) * (1 - Math.exp(-seconds * (this.calm ? 30 : 3)));
+    }
+    this.shaking = Math.max(0, this.shaking - seconds);
+    this.wallShake = this.wallShake.map((left) => Math.max(0, left - seconds));
+    for (const spark of this.sparks) {
+      spark.age += seconds;
+      spark.dy -= spark.fall * seconds;
+      spark.x += spark.dx * seconds;
+      spark.y += spark.dy * seconds;
+    }
+    this.sparks = this.sparks.filter(({ age, life }) => age < life);
+    const grow = <T extends { age: number }>(items: T[], life: number) => {
+      for (const item of items) item.age += seconds;
+      return items.filter(({ age }) => age < life);
+    };
+    this.floats = grow(this.floats, 0.9);
+    this.fallen = grow(this.fallen, 0.55);
+    this.rings = grow(this.rings, 0.4);
+    if (this.banner && (this.banner.age += seconds) > 1.8) this.banner = null;
+    if (this.flag && (this.flag.age += seconds) > 1.2) this.flag = null;
+    this.placeLayers();
+    if (!this.calm) this.smoke(seconds);
+  }
+
+  /** Kameranın izlediği yer: komutan, yoksa en öndeki asker. */
+  private focus() {
+    const { battle, status } = this.session;
+    if (status.phase === "won") return FIELD;
+    if (status.phase === "lost") return 0;
+    const { hero } = battle;
+    if (hero) return hero.x + (battle.stance === "retreat" ? 0 : 2);
+    return Math.max(4, ...battle.units.filter(({ side, kind }) => side === 0 && kind !== "miner").map(({ x }) => x));
+  }
+
+  private smoke(seconds: number) {
+    ([0, 1] as const).forEach((side) => {
+      const level = this.damage(side);
+      if (level === 0 || Math.random() > seconds * level * 5) return;
+      const x = (side === 0 ? -1 : FIELD + 1) + (Math.random() - 0.5) * 3;
+      this.sparks.push({ x, y: 3.5 + Math.random() * 1.5, dx: 0.4, dy: 1.3, fall: 0, size: 0.35, color: Math.random() < 0.3 ? "#ff9440" : "#5b5675", shape: "puff", age: 0, life: 1.3 });
+    });
+  }
+
+  private damage(side: Side) {
+    const { hp, max } = this.session.battle.castles[side];
+    return hp <= max * 0.35 ? 2 : hp <= max * 0.7 ? 1 : 0;
+  }
+
+  private spray(x: number, y: number, count: number, colors: readonly string[], options: Partial<Spark> & { power?: number } = {}) {
+    if (this.calm) return;
+    const { power = 3, ...rest } = options;
+    for (let i = 0; i < count && this.sparks.length < 160; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = power * (0.4 + Math.random() * 0.8);
+      this.sparks.push({
+        x, y, dx: Math.cos(angle) * speed, dy: Math.sin(angle) * speed + 1.5, fall: 9, size: 0.09 + Math.random() * 0.08,
+        color: colors[i % colors.length], shape: "dot", age: 0, life: 0.35 + Math.random() * 0.25, ...rest,
+      });
+    }
+  }
+
+  /** Askerin yerden yüksekliği; önde duran ekranda daha aşağıdadır. */
+  private depth = (lane: number) => 0.35 - lane * 1.9;
+
+  private show(effect: Effect) {
+    if (effect.type === "wave") return this.announce("Düşman dalgası geliyor!", "#ff5a4d");
+    if (effect.type === "boss") {
+      this.shaking = 0.6;
+      vibrate(80);
+      return this.announce("Dev patron geldi!", "#ff5a4d");
+    }
+    if (effect.type === "hero") return this.announce("Komutan döndü!", "#ffc928");
+    if (effect.type === "wall") {
+      if (this.wallShake[effect.side] < 0.08) {
+        this.wallShake[effect.side] = 0.2;
+        this.spray(effect.side === 0 ? 1 : FIELD - 1, 1.3, 4, effect.side === 0 ? ["#c9d5ec", "#8496bb"] : ["#a98ea4", "#6c566b"]);
+        this.hitSound();
+      }
+      return;
+    }
+    if (effect.type === "fall") {
+      const { unit } = effect;
+      this.fallen.push({ unit, age: 0 });
+      this.spray(unit.x, this.depth(unit.lane) + 0.9, unit.boss ? 26 : 7, ["#ffe066", "#ffffff", TEAMS[unit.side].light], { shape: "star", size: 0.2, fall: 5, life: 0.7, power: unit.boss ? 6 : 3 });
+      if (unit.kind === "hero") this.announce("Komutan dinleniyor", "#8fc0ff");
+      if (unit.boss) {
+        this.shaking = 0.5;
+        this.announce("Patron yenildi!", "#ffc928");
+      }
+      return;
+    }
+    if (!("lane" in effect)) return;
+    const y = this.depth(effect.lane);
+    if (effect.type === "gold") {
+      this.floats.push({ x: effect.x + 0.6, y: y + 1.8, text: `+${effect.amount}`, color: "#ffe066", age: 0 });
+      return this.spray(effect.x + 0.6, y + 1, 4, ["#ffc928", "#ffe066"]);
+    }
+    if (effect.type === "heal") return this.spray(effect.x, y + 1, 5, ["#7bf0a0", "#ffffff"], { shape: "plus", size: 0.24, fall: -2, life: 0.9, power: 1.2 });
+    if (effect.type === "blast") {
+      this.rings.push({ x: effect.x, y: y + 0.6, color: effect.side === 0 ? "#6ff0d0" : "#ff9440", age: 0 });
+      return this.spray(effect.x, y + 0.6, 8, effect.side === 0 ? ["#6ff0d0", "#ffffff"] : ["#ff9440", "#ffe066"], { power: 5 });
+    }
+    this.spray(effect.x, y + 1, 3, effect.type === "block" ? ["#ffffff", "#c3cddd"] : ["#ffe066", "#ffffff"]);
+    this.hitSound();
+  }
+
+  private hitSound() {
+    if (this.clock - this.lastHit < 0.14) return;
+    this.lastHit = this.clock;
+    playSound("drop");
+  }
+
+  private announce(text: string, color: string) {
+    this.banner = { text, color, age: 0 };
+  }
+
+  // ---- Çizim ----
+
+  /** Savaş her karede doğrudan oyunun tuvaline çizilir; arka plan katmanları Phaser'ındır. */
+  private draw(ctx: Ctx) {
+    if (!this.sys.isActive()) return;
+    const { unit, ground, camera, clock: now } = this;
+    const { width, height } = this.scale;
+    const { battle } = this.session;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 1;
+    this.drawField(ctx, width, height);
+
+    ctx.save();
+    const shake = this.calm ? 0 : this.shaking * 0.25;
+    ctx.translate(width / 2 + Math.sin(now * 70) * shake * unit, ground + Math.cos(now * 57) * shake * unit);
+    ctx.scale(unit, unit);
+    ctx.translate(-camera, 0);
+    const visible = (x: number, room = 2) => Math.abs(x - camera) < this.view / 2 + room;
+
+    for (const side of [0, 1] as const) {
+      const x = side === 0 ? -1.4 : FIELD + 1.4;
+      if (!visible(x, 4)) continue;
+      const sway = this.calm ? 0 : Math.sin(now * 60) * this.wallShake[side] * 0.35;
+      const image = this.castleImage(side);
+      ctx.drawImage(image, x - CASTLE.width / 2 + sway, 0.25 - CASTLE.height + 0.4, CASTLE.width, CASTLE.height);
+    }
+    if (visible(MINE, 3)) ctx.drawImage(this.mineImage(), MINE - 1.9, -2.2, 4, 2.6);
+
+    if (this.flag) this.drawFlag(ctx, this.flag);
+    const units = [...battle.units].sort((a, b) => a.lane - b.lane);
+    for (const item of units) {
+      const x = this.shown.get(item.id) ?? item.x;
+      if (visible(x)) this.drawSoldier(ctx, item, x);
+    }
+    for (const { unit: gone, age } of this.fallen) {
+      const t = age / 0.55;
+      ctx.save();
+      ctx.globalAlpha = 1 - t;
+      ctx.translate(gone.x - gone.face * t * 1.2, -this.depth(gone.lane) - Math.sin(t * Math.PI * 0.6) * 1.1);
+      if (!this.calm) ctx.rotate(-gone.face * t * 1.8);
+      ctx.scale(gone.face, 1);
+      drawUnit(ctx, { side: gone.side, kind: gone.kind, boss: gone.boss, hurt: age < 0.1 });
+      ctx.restore();
+    }
+    this.drawShots(ctx);
+    this.drawSparks(ctx);
+    ctx.restore();
+
+    this.drawFloats(ctx);
+    this.drawHud(ctx, width);
+    if (this.banner) this.drawBanner(ctx, width);
+    ctx.restore();
+  }
+
+  private drawField(ctx: Ctx, width: number, height: number) {
+    const { ground, unit, world } = this;
+    const top = ground - unit * 2;
+    const grass = ctx.createLinearGradient(0, top, 0, height);
+    grass.addColorStop(0, world.grass[1]);
+    grass.addColorStop(0.35, world.grass[0]);
+    grass.addColorStop(1, world.grass[1]);
+    ctx.fillStyle = grass;
+    ctx.fillRect(0, top, width, height - top);
+    // Askerlerin yürüdüğü toprak yol
+    ctx.fillStyle = world.soil[0];
+    ctx.globalAlpha = 0.3;
+    ctx.fillRect(0, ground - unit * 0.6, width, unit * 1.5);
+    ctx.globalAlpha = 1;
+    const left = this.camera - this.view / 2;
+    for (let i = Math.floor(left) - 1; i < left + this.view + 1; i++) {
+      const seed = (((i * 7919) % 97) + 97) % 97;
+      const x = (i + seed / 97 - left) * unit;
+      const y = ground + unit * (seed % 2 ? 1.2 + (seed % 7) * 0.2 : -1.7 + (seed % 5) * 0.2);
+      if (seed % 3 === 0) {
+        ctx.fillStyle = world.soil[1];
+        ctx.globalAlpha = 0.45;
+        ctx.beginPath();
+        ctx.ellipse(x, y, unit * 0.16, unit * 0.09, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+        continue;
+      }
+      ctx.strokeStyle = seed % 2 ? world.grass[1] : world.near;
+      ctx.lineWidth = unit * 0.07;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      for (const lean of [-0.14, 0, 0.14]) {
+        ctx.moveTo(x + lean * unit * 0.4, y);
+        ctx.lineTo(x + lean * unit, y - unit * (lean ? 0.2 : 0.3));
+      }
+      ctx.stroke();
+    }
+  }
+
+  private castleImage(side: Side) {
+    const level = this.damage(side);
+    const scale = Math.ceil(this.unit);
+    const key = this.texture(`castle-${side}-${level}-${scale}`, CASTLE.width * scale, CASTLE.height * scale, (ctx) => {
+      ctx.scale(scale, scale);
+      ctx.translate(CASTLE.width / 2, CASTLE.height - 0.4);
+      if (side === 1) ctx.scale(-1, 1);
+      drawCastle(ctx, side, level);
+    });
+    return this.textures.get(key).getSourceImage() as HTMLCanvasElement;
+  }
+
+  private mineImage() {
+    const scale = Math.ceil(this.unit);
+    const key = this.texture(`gold-mine-${scale}`, 4 * scale, 2.6 * scale, (ctx) => {
+      ctx.scale(scale, scale);
+      ctx.translate(1.9, 2.45);
+      drawMine(ctx);
+    });
+    return this.textures.get(key).getSourceImage() as HTMLCanvasElement;
+  }
+
+  private drawSoldier(ctx: Ctx, item: Unit, x: number) {
+    const { side, kind, boss, lane, hp, maxHp, swing } = item;
+    const size = sizeOf(kind, boss);
+    ctx.save();
+    ctx.translate(x, -this.depth(lane));
+    ctx.fillStyle = "rgb(20 20 50 / 0.22)";
+    ctx.beginPath();
+    ctx.ellipse(0, 0.03, 0.46 * size, 0.13 * size, 0, 0, Math.PI * 2);
+    ctx.fill();
+    if (kind === "hero") {
+      ctx.strokeStyle = "#ffe066";
+      ctx.lineWidth = 0.07;
+      ctx.beginPath();
+      ctx.ellipse(0, 0.03, 0.62, 0.2, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.save();
+    ctx.scale(item.face, 1);
+    const pose: Pose = {
+      side, kind, boss, moving: item.moving, phase: (item.walked * 3.4) / size, swing: swing === null ? null : swing / SWING,
+      digging: item.digging > 0, loaded: item.loaded, hurt: item.hurt > 0.1, clock: this.clock + item.id,
+    };
+    drawUnit(ctx, pose);
+    ctx.restore();
+    if (hp < maxHp || boss) {
+      const w = boss ? 2.2 : kind === "giant" ? 1.2 : 0.8;
+      const y = -(kind === "mage" ? 2.75 : 2.35) * size + (boss ? -0.1 : 0);
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.roundRect(-w / 2 - 0.05, y - 0.05, w + 0.1, 0.24, 0.12);
+      ctx.fill();
+      ctx.fillStyle = side === 0 ? "#6fe08a" : "#ff7a6b";
+      ctx.beginPath();
+      ctx.roundRect(-w / 2, y, Math.max(0.14, w * (hp / maxHp)), 0.14, 0.07);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  private drawFlag(ctx: Ctx, { x, age }: { x: number; age: number }) {
+    const pop = this.calm ? 1 : Math.min(1, age * 7);
+    ctx.save();
+    ctx.translate(x, 0.2);
+    ctx.globalAlpha = Math.min(1, (1.2 - age) * 3);
+    ctx.scale(pop, pop);
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 0.12;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -1.7);
+    ctx.stroke();
+    ctx.fillStyle = "#ffc928";
+    ctx.beginPath();
+    ctx.moveTo(0, -1.7);
+    ctx.lineTo(0.85, -1.4);
+    ctx.lineTo(0, -1.05);
+    ctx.closePath();
+    ctx.fill();
+    ctx.lineWidth = 0.08;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  private drawShots(ctx: Ctx) {
+    for (const { kind, side, from, to, lane, high, time, length } of this.session.battle.shots) {
+      if (time < 0) continue;
+      const t = Math.min(1, time / length);
+      const start = kind === "rain" ? high : Math.abs(from - to) > 0 && (from === 0.5 || from === FIELD - 0.5) ? high : 1;
+      // Ok yağmuru gökten düz iner, diğer atışlar kavis çizer.
+      const height = (at: number) => (kind === "rain" ? start * (1 - at) : start + (0.9 - start) * at + Math.sin(at * Math.PI) * Math.min(high, 2.4) * 0.6);
+      const x = from + (to - from) * t;
+      const y = height(t);
+      ctx.save();
+      ctx.translate(x, -this.depth(lane) - y);
+      if (kind === "orb") {
+        const color = side === 0 ? "#6ff0d0" : "#ff9440";
+        const pulse = 0.24 + Math.sin(this.clock * 25) * 0.03;
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = color;
+        for (const [back, r] of [[0, 0.4], [0.3, 0.26], [0.55, 0.16]]) {
+          ctx.beginPath();
+          ctx.arc(-Math.sign(to - from) * back, 0, r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.beginPath();
+        ctx.arc(0, 0, pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(-0.05, -0.05, pulse * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const next = Math.min(1, t + 0.05);
+        const slope = t < 1 ? Math.atan2(-(height(next) - y), (to - from) * (next - t)) : 0;
+        ctx.rotate(slope);
+        drawArrow(ctx, 0.2);
+      }
+      ctx.restore();
+    }
+  }
+
+  private drawSparks(ctx: Ctx) {
+    for (const { x, y, color, age } of this.rings) {
+      const t = age / 0.4;
+      ctx.globalAlpha = 1 - t;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 0.3 * (1 - t);
+      ctx.beginPath();
+      ctx.ellipse(x, -y, 0.4 + t * 1.8, 0.3 + t * 1.1, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    for (const { x, y, size, color, shape, age, life } of this.sparks) {
+      const left = 1 - age / life;
+      ctx.globalAlpha = shape === "puff" ? left * 0.6 : Math.min(1, left * 2);
+      ctx.fillStyle = color;
+      if (shape === "star") drawStar(ctx, x, -y, size, color);
+      else if (shape === "plus") {
+        ctx.fillRect(x - size / 2, -y - size / 6, size, size / 3);
+        ctx.fillRect(x - size / 6, -y - size / 2, size / 3, size);
+      } else {
+        ctx.beginPath();
+        ctx.arc(x, -y, shape === "puff" ? size * (1.8 - left) : size * left, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  private write(ctx: Ctx, text: string, x: number, y: number, size: number, color: string, align: CanvasTextAlign = "center") {
+    ctx.font = `800 ${Math.round(size)}px ${this.fonts.display}`;
+    ctx.textAlign = align;
+    ctx.textBaseline = "middle";
+    ctx.lineJoin = "round";
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = size * 0.24;
+    ctx.strokeText(text, x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(text, x, y);
+  }
+
+  private drawFloats(ctx: Ctx) {
+    for (const { x, y, text, color, age } of this.floats) {
+      ctx.globalAlpha = Math.min(1, (0.9 - age) * 3);
+      const rise = this.calm ? 0 : age * 1.1;
+      this.write(ctx, text, this.scale.width / 2 + (x - this.camera) * this.unit, this.ground - (y + rise) * this.unit, 19 * this.px, color);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /** Üst şerit: iki kalenin canı, bütün savaş alanının küçük haritası, altın ve ordu. */
+  private drawHud(ctx: Ctx, width: number) {
+    const { px } = this;
+    const { battle } = this.session;
+    const [left, mapWidth] = this.mapBox();
+    ctx.fillStyle = "rgb(28 25 60 / 0.62)";
+    ctx.beginPath();
+    ctx.roundRect(5 * px, 5 * px, width - 10 * px, (HUD - 6) * px, 13 * px);
+    ctx.fill();
+
+    const bar = (mapWidth - 74 * px) / 2;
+    for (const side of [0, 1] as const) {
+      const { hp, max } = battle.castles[side];
+      const x = side === 0 ? left : left + mapWidth - bar;
+      const fill = Math.max(0, (bar - 4 * px) * (hp / max));
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.roundRect(x, 11 * px, bar, 18 * px, 9 * px);
+      ctx.fill();
+      if (fill > 0) {
+        ctx.fillStyle = TEAMS[side].body;
+        ctx.beginPath();
+        ctx.roundRect(side === 0 ? x + 2 * px : x + bar - 2 * px - fill, 13 * px, fill, 14 * px, 7 * px);
+        ctx.fill();
+      }
+      this.write(ctx, `%${Math.ceil((100 * hp) / max)}`, x + bar / 2, 20.5 * px, 14 * px, "#ffffff");
+    }
+    const { stage, time } = battle;
+    this.write(ctx, clock(stage.mode === "defend" ? Math.ceil(stage.seconds - time) : time), width / 2, 20 * px, 22 * px, stage.mode === "defend" ? "#ffe066" : "#ffffff");
+
+    // Küçük harita
+    const at = (x: number) => left + (Math.max(0, Math.min(FIELD, x)) / FIELD) * mapWidth;
+    const y = 42 * px;
+    ctx.fillStyle = "rgb(255 255 255 / 0.22)";
+    ctx.beginPath();
+    ctx.roundRect(left, y - 3 * px, mapWidth, 6 * px, 3 * px);
+    ctx.fill();
+    ctx.strokeStyle = "rgb(255 255 255 / 0.75)";
+    ctx.lineWidth = 1.6 * px;
+    const [from, to] = [at(this.camera - this.view / 2), at(this.camera + this.view / 2)];
+    ctx.beginPath();
+    ctx.roundRect(from, y - 8 * px, to - from, 16 * px, 5 * px);
+    ctx.stroke();
+    for (const { x, side, kind, boss } of [...battle.units].sort((a, b) => Number(a.kind === "hero") - Number(b.kind === "hero"))) {
+      const r = (boss ? 6 : kind === "hero" ? 5 : 3.4) * px;
+      ctx.fillStyle = kind === "hero" ? "#ffc928" : kind === "miner" ? "#ffe9a8" : TEAMS[side].light;
+      ctx.beginPath();
+      ctx.arc(at(x), y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2 * px;
+      ctx.stroke();
+    }
+
+    const row = (HUD + 18) * px;
+    drawCoin(ctx, 20 * px, row, 11 * px);
+    this.write(ctx, String(Math.floor(battle.gold)), 36 * px, row + px, 25 * px, "#ffe066", "left");
+    this.write(ctx, `Ordu ${battle.count(0)}/${CROWD}`, width - 12 * px, row + px, 19 * px, "#ffffff", "right");
+    if (!battle.hero && this.session.status.phase === "battle") {
+      this.write(ctx, `Komutan ${Math.ceil(battle.heroRest)} sn`, width - 12 * px, row + 24 * px, 16 * px, "#ffc928", "right");
+    }
+  }
+
+  private drawBanner(ctx: Ctx, width: number) {
+    const { text, color, age } = this.banner!;
+    const pop = this.calm ? 1 : Math.min(1, age * 6) * (1 + Math.max(0, 0.25 - age) * 0.8);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (1.8 - age) * 4);
+    ctx.translate(width / 2, (HUD + 62) * this.px);
+    ctx.scale(pop, pop);
+    this.write(ctx, text, 0, 0, Math.min(34 * this.px, width / 11), color);
+    ctx.restore();
+  }
+
+  private handleSession = (event: SessionEvent) => {
+    if (event.type === "reset") {
+      this.sparks = [];
+      this.floats = [];
+      this.fallen = [];
+      this.rings = [];
+      this.shown.clear();
+      this.banner = this.flag = null;
+      this.looking = 0;
+      this.camera = this.clampCamera(5);
+      this.placeLayers();
+    } else if (event.type === "start") {
+      playSound("complete");
+      this.announce("Savaş başladı!", "#ffe066");
+    } else if (event.type === "train") playSound("pick");
+    else if (event.type === "command" || event.type === "heal") playSound("complete");
+    else if (event.type === "rain") {
+      this.shaking = 0.3;
+      playSound("complete");
+    } else if (event.type === "won" || event.type === "lost") {
+      const won = event.type === "won";
+      playSound(won ? "win" : "wrong", 200);
+      vibrate(won ? [60, 60, 120] : 120);
+      this.shaking = 0.7;
+      this.looking = 0;
+      this.touch = null;
+      this.announce(won ? "Zafer!" : "Kale düştü", won ? "#ffe066" : "#ff8d88");
+      if (won) this.confetti(paletteColors, 300);
+      const side = won ? 1 : 0;
+      for (let i = 0; i < 5; i++) {
+        this.spray(side ? FIELD + 1 : -1, 1 + i, 8, ["#ffe066", "#ff9440", "#ffffff", TEAMS[side].light], { shape: "star", size: 0.3, life: 1.3, power: 7 });
+      }
+    }
+  };
+}
+
+export const createGame = (parent: HTMLElement, session: Session) => startGame(parent, new BattleScene(session));

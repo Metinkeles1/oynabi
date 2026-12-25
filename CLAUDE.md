@@ -49,6 +49,7 @@ Ana sayfa ve site haritası `meta.ts` bilgilerinden oluşur.
 | 6 | Sayı Birleştirme | sayi-birlestirme | 15 Şubat 2027 |
 | 7 | Günün Kelimesi | gunun-kelimesi | 15 Şubat 2027 |
 | 8 | Tırtıl Kaçışı | tirtil-kacisi | 26 Aralık 2026 |
+| 9 | Çöp Adam Savaşı | cop-adam-savasi | 26 Aralık 2026 |
 
 ## İlk oyun: Renk Sıralama
 
@@ -66,6 +67,13 @@ Ana sayfa ve site haritası `meta.ts` bilgilerinden oluşur.
 - `meta.ts` içinde `levels: 0` ve `milestones` bulunur. Aşılan her skor hedefi 3 yıldız verir. Ortak kod: `src/lib/score.ts`.
 - Tepe Yolu ve Günün Pisti ortak garajı kullanır: `src/lib/vehicles.ts`. Araçlar yıldızla açılır, hızları aynıdır.
 - Vuruş, kazanç ve bitiş anlarında `kit.ts` içindeki `burst`, `floatText` ve `confetti` kullanılır.
+
+## Çöp Adam Savaşı
+
+- 60 bölüm, 6 dünya. Her 5. bölüm dayanma, her 10. bölüm patron savaşıdır. Kan yoktur; yenilen asker yıldız saçarak kaybolur.
+- `levels.ts` bölüm zorluğu ve geliştirmeler, `rules.ts` savaş, `art.ts` çizimler (Canvas 2D), `Dock.tsx` düğmeler.
+- Geliştirmeler yalnızca bu oyunun bölüm yıldızlarıyla alınır. Günün savaşında geliştirme yoktur.
+- Denge değişince `test-battle.mts` ve `test-levels.mts` çalıştırılır; oynayan botlar `scripts/battle-bot.mts` içindedir.
 
 ## Görsel stil (onay bekliyor)
 
