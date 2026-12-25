@@ -38,6 +38,7 @@ export function describeDay(key: DayKey) {
     day: date.getUTCDate(),
     month: MONTHS[date.getUTCMonth()],
     year: date.getUTCFullYear(),
+    weekdayIndex: weekday,
     weekday: WEEKDAYS[weekday],
     isSunday: weekday === 0,
   };

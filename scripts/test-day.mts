@@ -8,7 +8,7 @@ assert.equal(dayKey(new Date("2026-12-31T21:00:00Z")), "2027-01-01");
 assert.equal(dayNumber("2027-03-01") - dayNumber("2027-02-28"), 1);
 
 assert.deepEqual(describeDay("2026-12-27"), {
-  day: 27, month: "Aralık", year: 2026, weekday: "Pazar", isSunday: true,
+  day: 27, month: "Aralık", year: 2026, weekdayIndex: 0, weekday: "Pazar", isSunday: true,
 });
 assert.equal(describeDay("2026-12-28").isSunday, false);
 

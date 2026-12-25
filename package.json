@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/test-day.mts",
+    "test": "node scripts/test-day.mts && node scripts/test-puzzles.mts",
     "postbuild": "node scripts/fix-export-paths.mts"
   },
   "dependencies": {
