@@ -9,4 +9,6 @@ export type GameMeta = {
   description: string;
   category: CategorySlug;
   cover: string;
+  /** Bağlantı paylaşılınca görünen 1200x630 görsel. */
+  shareImage: string;
 };

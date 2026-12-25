@@ -254,7 +254,8 @@ export function createGame(parent: HTMLElement, session: Session): () => void {
   });
 
   const game = new Phaser.Game({
-    type: Phaser.AUTO,
+    // WebGL açılışı orta seviye telefonda sayfayı kilitler; bu sahneye Canvas yeter.
+    type: Phaser.CANVAS,
     parent,
     transparent: true,
     banner: false,

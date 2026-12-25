@@ -9,7 +9,8 @@ import { useToday } from "@/lib/useToday";
 type Props = {
   slug: string;
   name: string;
-  howToPlay: ReactNode;
+  /** Nasıl oynanır, ipuçları ve sık sorulanlar; sunucuda HTML olarak üretilir. */
+  guide: ReactNode;
   children: ReactNode;
 };
 
@@ -22,7 +23,7 @@ const CompleteGameContext = createContext<CompleteGame>(() => {});
 /** Oyun, günün bölümü bitince bunu çağırır; seri ve paylaşım metni buradan yürür. */
 export const useCompleteGame = () => useContext(CompleteGameContext);
 
-export function GameShell({ slug, name, howToPlay, children }: Props) {
+export function GameShell({ slug, name, guide, children }: Props) {
   const today = useToday();
   const streakRecord = parseStreak(useStored(`${slug}:streak`));
   const result = useStored(`${slug}:result`) as Result | null;
@@ -81,10 +82,7 @@ export function GameShell({ slug, name, howToPlay, children }: Props) {
         </p>
       </div>
 
-      <section className="mt-8">
-        <h2 className="mb-3 font-display text-3xl">Nasıl oynanır?</h2>
-        {howToPlay}
-      </section>
+      <div className="guide">{guide}</div>
     </article>
   );
 }
