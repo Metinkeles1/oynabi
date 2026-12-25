@@ -333,9 +333,9 @@ export abstract class BoardScene extends Phaser.Scene {
   }
 }
 
-/** Tuval, ekranın gerçek piksel sayısında çizilir; yazı ve kenarlar bulanık olmaz. */
-export function startGame(parent: HTMLElement, scene: Phaser.Scene): () => void {
-  const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 3);
+/** Tuval, ekranın gerçek piksel sayısında çizilir; yazı ve kenarlar bulanık olmaz. Kalabalık sahneler sharpest ile sınır koyar. */
+export function startGame(parent: HTMLElement, scene: Phaser.Scene, sharpest = 3): () => void {
+  const pixelRatio = () => Math.min(window.devicePixelRatio || 1, sharpest);
   const measure = () => ({
     width: Math.max(1, Math.round(parent.clientWidth * pixelRatio())),
     height: Math.max(1, Math.round(parent.clientHeight * pixelRatio())),

@@ -3,6 +3,7 @@
 :root {
   --ground: #bfe7ff;
   --ground-low: #eefaff;
+  --dock-ground: #262a5c;
   --paper: #ffffff;
   --paper-under: #edf3fc;
   --ink: #23285c;
@@ -27,6 +28,7 @@
   :root {
     --ground: #141a44;
     --ground-low: #2a2f6e;
+    --dock-ground: #171b46;
     --paper: #252c63;
     --paper-under: #343c7c;
     --ink: #f4f6ff;
@@ -147,6 +149,7 @@
   }
 
   .level-map {
+    container: level-map / inline-size;
     margin-bottom: 0.75rem;
     border-radius: 1.25rem;
     padding: 0.75rem;
@@ -300,10 +303,41 @@
     max-height: 44rem;
   }
 
+  .game-stage {
+    position: absolute;
+    inset: 0;
+  }
+
+  .game-dock {
+    position: absolute;
+    inset: auto 0 0;
+    height: var(--dock);
+  }
+
+  .game-board[data-dock] {
+    --dock: 9rem;
+    height: 76svh;
+    min-height: 26rem;
+    max-height: 46rem;
+    border-color: var(--dock-ground);
+    background: var(--dock-ground);
+    scroll-margin: 0.5rem;
+  }
+
+  .game-board[data-dock] .game-stage {
+    bottom: var(--dock);
+  }
+
+  @media (min-width: 64rem) {
+    .game-board[data-dock] {
+      height: calc(100svh - 13.5rem);
+    }
+  }
+
   .battle-dock {
     display: grid;
     height: 100%;
-    grid-template-rows: 1fr 1.25fr;
+    grid-template-rows: 1fr 1.45fr;
     gap: 0.375rem;
     padding-top: 0.375rem;
   }
@@ -322,45 +356,83 @@
     min-height: 2.75rem;
     align-items: center;
     justify-content: center;
+    gap: 0.3rem;
     border-radius: 0.75rem;
-    background: var(--paper-under);
-    box-shadow: inset 0 -3px 0 var(--shadow);
+    background: var(--key, #454b94);
+    box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.22);
+    color: #ffffff;
     cursor: pointer;
     font-size: 0.9375rem;
     font-weight: 700;
     line-height: 1;
     touch-action: manipulation;
+    transition: filter 150ms ease-out, transform 100ms ease-out;
     user-select: none;
   }
 
-  .battle-key[data-unit] {
-    flex-direction: column;
+  .battle-key:active:not(:disabled) {
+    transform: translateY(2px) scale(0.97);
   }
 
-  .battle-key:active:not(:disabled) {
-    transform: translateY(2px);
+  .battle-key[data-command] {
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+
+  .battle-key[data-command="attack"][aria-pressed="true"] {
+    --key: #c9302c;
+  }
+
+  .battle-key[data-command="hold"][aria-pressed="true"] {
+    --key: #1b66dd;
+  }
+
+  .battle-key[data-command="retreat"][aria-pressed="true"] {
+    --key: #9a5b00;
   }
 
   .battle-key[aria-pressed="true"] {
-    background: var(--blue);
-    color: var(--on-blue);
+    outline: 2px solid #ffffff;
+    outline-offset: -2px;
+  }
+
+  .battle-key[data-spell]:not([data-locked]) {
+    --key: #6d49c4;
   }
 
   .battle-key:disabled {
     cursor: default;
   }
 
-  .battle-key:disabled > canvas {
-    opacity: 0.5;
+  .battle-key[data-spell]:disabled > canvas {
+    opacity: 0.35;
+  }
+
+  .battle-key[data-unit] {
+    --key: linear-gradient(#e9f3ff, #bcd8ff);
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0;
+    padding-bottom: 0.3rem;
+    color: #1d2350;
+  }
+
+  .battle-key[data-unit]:disabled:not([data-locked]) {
+    filter: saturate(0.55) brightness(0.72);
+  }
+
+  .battle-key[data-locked] {
+    --key: #343a78;
+    color: #c3c9f2;
   }
 
   .battle-key[data-locked] > canvas {
     filter: brightness(0);
-    opacity: 0.2;
+    opacity: 0.35;
   }
 
   .battle-key[data-hint] {
-    outline: 3px solid var(--star);
+    outline: 3px solid #ffc928;
     animation: battle-hint 700ms ease-in-out infinite alternate;
   }
 
@@ -370,18 +442,85 @@
     }
   }
 
+  .coin {
+    width: 0.8rem;
+    height: 0.8rem;
+    flex: none;
+    border: 2px solid #d98f00;
+    border-radius: 50%;
+    background: #ffd84a;
+  }
+
   .battle-start {
     position: absolute;
-    right: 0;
-    bottom: calc(100% + 1rem);
-    left: 0;
+    inset: auto 0 calc(100% + 0.75rem);
     width: min(20rem, calc(100% - 1.5rem));
     margin-inline: auto;
     border-radius: 1.25rem;
-    padding: 0.75rem 1rem 1rem;
+    padding: 1.5rem 1rem 1rem;
     background: var(--paper);
-    box-shadow: 0 5px 0 var(--shadow);
+    box-shadow: 0 6px 24px rgb(10 12 50 / 0.35);
     text-align: center;
+  }
+
+  .battle-ribbon {
+    position: absolute;
+    top: -1rem;
+    left: 50%;
+    border-radius: 0.75rem;
+    padding: 0.375rem 1rem;
+    background: #c9302c;
+    box-shadow: 0 4px 0 #8f1f24;
+    color: #ffffff;
+    font-weight: 700;
+    line-height: 1.2;
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+
+  /* Yan tutulan telefon: savaş alanı solda, düğmeler sağda durur. */
+  @media (orientation: landscape) and (max-height: 32rem) {
+    .game-board[data-dock] {
+      --side: 15.5rem;
+      height: calc(100svh - 1rem);
+      min-height: 16rem;
+    }
+
+    .game-board[data-dock] .game-stage {
+      right: var(--side);
+      bottom: 0;
+    }
+
+    .game-dock {
+      inset: 0 0 0 auto;
+      width: var(--side);
+      height: auto;
+      padding-left: 0.375rem;
+    }
+
+    .battle-dock {
+      grid-template-rows: 1fr 1fr;
+      padding-top: 0;
+    }
+
+    .battle-row {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-auto-flow: row;
+    }
+
+    .battle-key,
+    .battle-key[data-spell] {
+      grid-column: span 2;
+    }
+
+    .battle-key[data-spell] {
+      grid-column: span 3;
+    }
+
+    .battle-start {
+      inset: auto calc(100% + 0.75rem) 0.75rem auto;
+      width: 17rem;
+    }
   }
 
   .game-board[data-drag] canvas {
@@ -433,21 +572,76 @@
     overflow-y: auto;
   }
 
-  /* Bölümler kendi içinde kayar; "Sonraki bölüm" hep ekranda kalır. */
   .result-dialog .level-map {
     width: 100%;
-    min-height: 7.5rem;
-    max-height: 17rem;
-    flex: 0 1 auto;
+    flex: none;
     margin: 0.5rem 0 0;
-    overflow-y: auto;
     padding: 0.5rem;
     background: var(--ground);
     box-shadow: none;
   }
 
-  .result-dialog .level-map ol {
+  .level-page {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    border-radius: 0.875rem;
+    background: var(--blue);
+    box-shadow: 0 3px 0 var(--blue-low);
+    color: var(--on-blue);
+    cursor: pointer;
+  }
+
+  .level-page:disabled {
+    background: var(--paper-under);
+    box-shadow: none;
+    color: var(--ink-soft);
+    cursor: default;
+    opacity: 0.6;
+  }
+
+  /* Sütun sayısı ekrana değil haritanın kendi genişliğine bakar: ya iki sıra beşli ya tek sıra onlu. */
+  .level-grid {
+    display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  @container level-map (min-width: 34rem) {
+    .level-grid {
+      grid-template-columns: repeat(10, minmax(0, 1fr));
+    }
+  }
+
+  @media (orientation: landscape) and (max-height: 32rem) {
+    .result-dialog {
+      width: min(100% - 1rem, 42rem);
+    }
+
+    .result-dialog .result-stars {
+      width: 1.75rem;
+      height: 1.75rem;
+    }
+
+    .result-dialog .result-title {
+      margin-top: 0;
+    }
+
+    .result-dialog .result-title > :first-child {
+      width: 2.5rem;
+      height: 2.5rem;
+    }
+
+    .result-dialog .result-leaf {
+      padding-top: 0.5rem;
+    }
+
+    .result-dialog .button {
+      min-height: 2.75rem;
+      margin-top: 0.5rem;
+    }
   }
 
   .level[data-next] {

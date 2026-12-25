@@ -3,7 +3,10 @@
 import { StarIcon } from "@/components/Stars";
 import { parseLevels, sum } from "@/lib/stars";
 import { useStoredList, writeStored } from "@/lib/storage";
+import { Icon } from "./Icon";
 import { UPGRADES, UPGRADE_COSTS, noUpgrades, parseUpgrades, spent, upgradesKey } from "./levels";
+
+const ICONS = { attack: "sword", health: "shield", mine: "miner", castle: "castle", spell: "mage", chest: "coin" } as const;
 
 /** Bu oyunda kazanılan yıldızlarla alınan kalıcı güçler. */
 export function Upgrades({ levelsKey, onChange }: { levelsKey: string; onChange: () => void }) {
@@ -37,6 +40,7 @@ export function Upgrades({ levelsKey, onChange }: { levelsKey: string; onChange:
                 disabled={cost === undefined || cost > left}
                 onClick={() => save({ ...upgrades, [id]: level + 1 })}
               >
+                <Icon name={ICONS[id]} className="size-12" />
                 <span className="leading-tight">{name}</span>
                 <span className="text-sm leading-tight font-normal text-ink-soft">{text}</span>
                 <span className="my-1 flex gap-1" role="img" aria-label={`Seviye ${level}, en çok ${UPGRADE_COSTS.length}`}>

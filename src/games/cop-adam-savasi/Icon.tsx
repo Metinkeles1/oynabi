@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { drawSpell, drawUnit, sizeOf } from "./art";
+import { drawCastle, drawCoin, drawSpell, drawUnit, sizeOf } from "./art";
 import type { Kind, Spell } from "./levels";
 
 /** Düğmelerdeki resimler savaştaki çizimle aynıdır. */
-export function Icon({ name, className }: { name: Kind | Spell; className: string }) {
+export function Icon({ name, className }: { name: Kind | Spell | "castle" | "coin"; className: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
@@ -16,6 +16,12 @@ export function Icon({ name, className }: { name: Kind | Spell; className: strin
       ctx.translate(60, 60);
       ctx.scale(46, 46);
       return drawSpell(ctx, name);
+    }
+    if (name === "coin") return drawCoin(ctx, 60, 60, 42);
+    if (name === "castle") {
+      ctx.translate(60, 114);
+      ctx.scale(13.5, 13.5);
+      return drawCastle(ctx, 0, 0);
     }
     // Yalnızca baş ve gövde görünür; asker küçük düğmede de tanınır.
     const scale = 62 / sizeOf(name);

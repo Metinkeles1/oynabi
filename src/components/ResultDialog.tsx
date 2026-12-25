@@ -10,7 +10,6 @@ export function ResultDialog({ onClose, children }: { onClose: () => void; child
     const dialog = dialogRef.current!;
     if (!dialog.open) dialog.showModal();
     dialog.focus();
-    dialog.querySelector("[data-next]")?.scrollIntoView({ block: "center" });
   }, []);
 
   return (

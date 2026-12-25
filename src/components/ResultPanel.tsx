@@ -33,7 +33,7 @@ type Props = {
 
 /** Bölüm bitince açılan ekran: kutlama, bölümler ve sıradaki bölüm. */
 export function ResultPanel({ result, goals, onClose, replay }: Props) {
-  const { slug, streak, buddy, unlocked, levelCount, levels, upcoming, open, replay: replayLevel, share, shareNote } = useGameShell();
+  const { slug, streak, buddy, unlocked, levelCount, chapters, levels, upcoming, open, replay: replayLevel, share, shareNote } = useGameShell();
   const level = levelOf(result.day);
   const following = level !== null && level < levelCount ? level + 1 : null;
 
@@ -42,8 +42,8 @@ export function ResultPanel({ result, goals, onClose, replay }: Props) {
 
   return (
     <ResultDialog onClose={onClose}>
-        <StarRow stars={stars} className="size-12" pop />
-        <div className="mt-1 flex items-center justify-center gap-3">
+        <StarRow stars={stars} className="result-stars size-12" pop />
+        <div className="result-title mt-1 flex items-center justify-center gap-3">
           <Buddy buddy={unlocked ?? buddy} mood={unlocked ? "wow" : "happy"} className="buddy-hop size-16 shrink-0" />
           <div className="text-left">
             <h2 className="font-display text-3xl leading-none">{unlocked ? `${unlocked.name} geldi!` : (result.title ?? "Başardın!")}</h2>
@@ -67,6 +67,7 @@ export function ResultPanel({ result, goals, onClose, replay }: Props) {
           <LevelMap
             levels={levels}
             count={levelCount}
+            chapters={chapters}
             current={level}
             next={following}
             onPick={(picked) => (picked === level ? again() : open(levelKey(picked)))}

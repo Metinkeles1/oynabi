@@ -48,6 +48,7 @@ export function GamePage({ game, rules, tips, questions }: Props) {
         category={game.category}
         aim={game.aim}
         levelCount={game.levels}
+        chapters={game.chapters}
         milestones={game.milestones}
         howToPlay={
           <>

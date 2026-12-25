@@ -71,6 +71,7 @@ Ana sayfa ve site haritası `meta.ts` bilgilerinden oluşur.
 ## Çöp Adam Savaşı
 
 - 60 bölüm, 6 dünya. Her 5. bölüm dayanma, her 10. bölüm patron savaşıdır. Kan yoktur; yenilen asker yıldız saçarak kaybolur.
+- Kurallar saniyede 30 adım ilerler; sahne iki adımın arasını `lastX`, `lastY` ve `session.lead` ile doldurur.
 - Alan iki boyutludur (x ve y). Yakın dövüşçü aynı hizaya gelmeden vuramaz. Komutan kaleyi tek başına yıkamaz; test bunu denetler.
 - `levels.ts` bölüm zorluğu ve geliştirmeler, `rules.ts` savaş, `art.ts` çizimler (Canvas 2D), `Dock.tsx` düğmeler.
 - Geliştirmeler yalnızca bu oyunun bölüm yıldızlarıyla alınır. Günün savaşında geliştirme yoktur.

@@ -107,9 +107,9 @@ export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
 
   return (
     <>
-      <div className="game-board" data-drag={drag || undefined} data-tall={tall || undefined}>
-        <div ref={parentRef} role="img" aria-label={label} className={`absolute inset-x-0 top-0 ${dock ? "bottom-(--dock)" : "bottom-0"}`} />
-        {loading === "ready" && dock && <div className="absolute inset-x-0 bottom-0 h-(--dock)">{dock(status)}</div>}
+      <div className="game-board" data-drag={drag || undefined} data-tall={tall || undefined} data-dock={dock ? true : undefined}>
+        <div ref={parentRef} role="img" aria-label={label} className="game-stage" />
+        {loading === "ready" && dock && <div className="game-dock">{dock(status)}</div>}
         {loading === "waiting" && <LoadingMarbles />}
         {loading === "failed" && (
           <p role="alert" className="absolute inset-0 grid place-items-center p-6 text-center">

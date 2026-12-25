@@ -22,7 +22,8 @@ export type Pose = {
   boss?: boolean;
   /** Adım açısı */
   phase?: number;
-  moving?: boolean;
+  /** 0 duruyor, 1 yürüyor; arası geçiştir. */
+  walk?: number;
   /** Vuruşun 0-1 arası ilerleyişi */
   swing?: number | null;
   digging?: boolean;
@@ -75,39 +76,45 @@ const limb = (ctx: Ctx, from: number[], to: number[], bend: number, width: numbe
   rod(ctx, [from, [from[0] + dx / 2 - dy * bend, from[1] + dy / 2 + dx * bend], to], width, color);
 };
 
+const mix = (from: number, to: number, t: number) => from + (to - from) * t;
+const smooth = (t: number) => t * t * (3 - 2 * t);
+/** Silah geriye kalkar, hızla iner ve yerine döner; hiçbir anında sıçramaz. */
+const swingAngle = (t: number) =>
+  t < 0.4 ? mix(-0.75, -2.3, smooth(t / 0.4)) : t < 0.58 ? mix(-2.3, 0.7, smooth((t - 0.4) / 0.18)) : mix(0.7, -0.75, smooth((t - 0.58) / 0.42));
+
 /** Ayakları (0, 0) noktasında, sağa bakan çöp adam. */
 export function drawUnit(ctx: Ctx, pose: Pose) {
-  const { side, kind, boss = false, phase = 0, moving = false, swing = null, digging = false, loaded = false, hurt = false, clock = 0 } = pose;
+  const { side, kind, boss = false, phase = 0, walk = 0, swing = null, digging = false, loaded = false, hurt = false, clock = 0 } = pose;
   const team = TEAMS[side];
-  const body = hurt ? "#ffffff" : team.body;
+  const body = hurt ? team.light : team.body;
   const size = sizeOf(kind, boss);
   const thick = kind === "giant" ? 0.21 : 0.16;
   ctx.save();
   ctx.scale(size, size);
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  const bob = moving ? Math.abs(Math.sin(phase)) * 0.07 : Math.sin(clock * 3) * 0.02;
+  const bob = Math.abs(Math.sin(phase)) * 0.07 * walk + Math.sin(clock * 3) * 0.02 * (1 - walk);
   // Vuruşta gövde öne atılır.
   const lunge = swing === null ? 0 : Math.sin(Math.min(1, swing * 1.3) * Math.PI) * 0.14;
   const hip = [lunge * 0.5, -0.68 - bob];
-  const neck = [0.05 + lunge + (moving ? 0.07 : 0), -1.2 - bob];
+  const neck = [0.05 + lunge + 0.07 * walk, -1.2 - bob];
   const head = [neck[0] + 0.05, neck[1] - 0.34];
-  const foot = (offset: number) => (moving ? [Math.sin(phase + offset) * 0.38, -Math.max(0, Math.cos(phase + offset)) * 0.22] : [offset ? -0.19 - lunge : 0.19 + lunge, 0]);
+  const foot = (offset: number) => [mix(offset ? -0.19 - lunge : 0.19 + lunge, Math.sin(phase + offset) * 0.38, walk), -Math.max(0, Math.cos(phase + offset)) * 0.22 * walk];
 
   // Silah açısı: 0 ileri, eksi yukarı
   const dig = digging ? Math.sin(clock * 9) : 0;
-  const ease = swing === null ? null : swing < 0.45 ? -2.3 + swing * 0.6 : swing < 0.65 ? -2.0 + ((swing - 0.45) / 0.2) * 2.7 : 0.7 - (swing - 0.65) * 2.4;
+  const ease = swing === null ? null : swingAngle(swing);
   const melee = kind === "sword" || kind === "hero" || kind === "giant" || kind === "shield" || kind === "miner";
-  const angle = digging ? -0.9 + dig * 0.9 : melee ? (ease ?? -0.75 + (moving ? Math.sin(phase) * 0.18 : 0)) : 0;
+  const angle = digging ? -0.9 + dig * 0.9 : melee ? (ease ?? -0.75 + Math.sin(phase) * 0.18 * walk) : 0;
   const shoulder = [neck[0], neck[1] + 0.13];
   const hand = melee ? [shoulder[0] + Math.cos(angle * 0.8 + 0.35) * 0.46, shoulder[1] + Math.sin(angle * 0.8 + 0.35) * 0.46] : [shoulder[0] + 0.46, shoulder[1] + 0.05];
-  const back = [shoulder[0] - 0.24 + (moving ? Math.sin(phase + 0.5) * 0.2 : 0), shoulder[1] + 0.42];
+  const back = [shoulder[0] - 0.24 + Math.sin(phase + 0.5) * 0.2 * walk, shoulder[1] + 0.42];
 
   if (kind === "hero") {
     const wave = Math.sin(clock * 5 + phase) * 0.08;
     ctx.beginPath();
     ctx.moveTo(neck[0] + 0.05, neck[1]);
-    ctx.quadraticCurveTo(neck[0] - 0.5, neck[1] + 0.3, neck[0] - (moving ? 0.95 : 0.5), -0.38 + wave - (moving ? 0.2 : 0));
+    ctx.quadraticCurveTo(neck[0] - 0.5, neck[1] + 0.3, neck[0] - (0.5 + 0.45 * walk), -0.38 + wave - 0.2 * walk);
     ctx.quadraticCurveTo(neck[0] - 0.3, -0.42 - wave, neck[0] - 0.05, -0.5);
     ctx.closePath();
     ctx.fillStyle = side === 0 ? "#ffc928" : "#7d1f35";
@@ -122,7 +129,7 @@ export function drawUnit(ctx: Ctx, pose: Pose) {
   if (kind === "archer") rect(ctx, neck[0] - 0.33, neck[1] - 0.02, 0.17, 0.5, 0.06, "#8b5a34", 0.05);
 
   // Arkadaki kol ve bacak biraz koyudur.
-  const far = hurt ? "#ffffff" : team.dark;
+  const far = hurt ? team.body : team.dark;
   limb(ctx, hip, foot(Math.PI), -0.16, thick, far);
   limb(ctx, shoulder, kind === "shield" || kind === "archer" ? [shoulder[0] + 0.42, shoulder[1] + 0.12] : back, 0.18, thick * 0.9, far);
   limb(ctx, hip, foot(0), -0.16, thick, body);

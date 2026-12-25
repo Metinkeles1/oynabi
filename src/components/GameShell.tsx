@@ -34,6 +34,7 @@ type Shell = {
   /** Aynı bölüm baştan istenince değişir. */
   round: number;
   levelCount: number;
+  chapters?: readonly string[];
   /** Bölüm bölüm kazanılan yıldızlar */
   levels: number[];
   /** Sıradaki bölüm */
@@ -68,6 +69,7 @@ type Props = {
   category: CategorySlug;
   aim: string;
   levelCount: number;
+  chapters?: readonly string[];
   milestones?: readonly number[];
   /** Tahtanın yanında veya altında duran kısa kurallar. */
   howToPlay: ReactNode;
@@ -76,7 +78,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function GameShell({ slug, name, category, aim, levelCount, milestones, howToPlay, details, children }: Props) {
+export function GameShell({ slug, name, category, aim, levelCount, chapters, milestones, howToPlay, details, children }: Props) {
   const today = useToday();
   const streakRecord = parseStreak(useStored(`${slug}:streak`));
   const dailyResult = useStored(`${slug}:result`) as GameResult | null;
@@ -171,14 +173,14 @@ export function GameShell({ slug, name, category, aim, levelCount, milestones, h
   }
 
   const shell: Shell = {
-    slug, milestones, previousBest, today, streak, playing, round, levelCount, levels, upcoming, buddy, unlocked, open, replay, resultFor, complete, share, shareNote,
+    slug, milestones, previousBest, today, streak, playing, round, levelCount, chapters, levels, upcoming, buddy, unlocked, open, replay, resultFor, complete, share, shareNote,
   };
 
   return (
     <article className="mx-auto grid w-full max-w-5xl gap-x-10 px-4 pb-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="min-w-0">
         <header className="flex items-center justify-between gap-2 pb-2">
-          <h1 className="font-display text-4xl leading-none sm:text-5xl">{name}</h1>
+          <h1 className="font-display text-4xl leading-none max-[23rem]:text-3xl sm:text-5xl">{name}</h1>
           <div className="flex shrink-0 items-center">
             <StarBadge />
             <MusicToggle today={today} category={category} />
@@ -213,7 +215,7 @@ export function GameShell({ slug, name, category, aim, levelCount, milestones, h
           </button>
         </div>
         )}
-        {mapOpen && <LevelMap levels={levels} count={levelCount} current={level} onPick={(next) => open(levelKey(next))} />}
+        {mapOpen && <LevelMap levels={levels} count={levelCount} chapters={chapters} current={level} onPick={(next) => open(levelKey(next))} />}
 
         <p className="mb-2 flex items-center gap-2">
           <Buddy buddy={buddy} className="-my-2 size-12 shrink-0" />

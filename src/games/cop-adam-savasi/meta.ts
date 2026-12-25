@@ -10,6 +10,7 @@ export const copAdamSavasi = {
   category: "strateji",
   aim: "Asker topla, kaleyi yık!",
   levels: 60,
+  chapters: ["Çayır", "Kumsal", "Karlı Orman", "Şeker Diyarı", "Gece Ormanı", "Ateş Dağı"],
   cover: "/kapaklar/cop-adam-savasi.svg",
   shareImage: "/paylasim/cop-adam-savasi.png",
 } as const satisfies GameMeta;

@@ -28,7 +28,7 @@ function Board({ day }: { day: DayKey }) {
   const [session] = useState(() => new Session(day, readLoadout));
 
   return (
-    <div style={{ "--dock": "8.25rem" } as React.CSSProperties}>
+    <>
       <SessionBoard
         slug={SLUG}
         session={session}
@@ -73,6 +73,6 @@ function Board({ day }: { day: DayKey }) {
         )}
       />
       <Upgrades levelsKey={LEVELS_KEY} onChange={() => session.refresh()} />
-    </div>
+    </>
   );
 }

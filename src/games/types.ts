@@ -14,6 +14,8 @@ export type GameMeta = {
   aim: string;
   /** Bölüm sayısı; skor oyunlarında 0 */
   levels: number;
+  /** Her on bölümün adı */
+  chapters?: readonly string[];
   /** Skor oyunlarının hedefleri; her biri yıldız kazandırır. */
   milestones?: readonly number[];
   cover: string;

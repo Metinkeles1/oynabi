@@ -5,14 +5,16 @@ import { BoardScene, startGame, type Point } from "../kit";
 import { paletteColors } from "../palette";
 import { CASTLE, INK, TEAMS, battleWorlds, drawArrow, drawCastle, drawCoin, drawMine, drawRampart, drawStar, drawUnit, sizeOf, type Pose } from "./art";
 import { clock } from "./levels";
-import { CROWD, DEPTH, FIELD, GATE, MINE, SWING, type Effect, type Side, type Unit } from "./rules";
+import { CROWD, DEPTH, FIELD, GATE, MINE, STEP, SWING, type Effect, type Side, type Unit } from "./rules";
 import type { Session, SessionEvent } from "./session";
 
 type Ctx = CanvasRenderingContext2D;
 /** Savaş alanında kısa süre yaşayan süsler; x ve y savaş birimiyledir, y yukarı doğru artar. */
 type Spark = { x: number; y: number; dx: number; dy: number; fall: number; size: number; color: string; shape: "dot" | "star" | "plus" | "puff"; age: number; life: number };
 type Float = { x: number; y: number; text: string; color: string; age: number };
-type Fallen = { unit: Unit; age: number };
+type Fallen = { unit: Unit; at: Point; age: number };
+/** Askerin ekrandaki hâli; kurallardaki değerlere yumuşakça yaklaşır. */
+type Look = Point & { face: number; walk: number; phase: number; flash: number };
 type Ring = { x: number; y: number; color: string; age: number };
 
 /** Kameranın kalelerin arkasında gösterdiği pay */
@@ -35,7 +37,7 @@ class BattleScene extends BoardScene {
   private shaking = 0;
   private wallShake = [0, 0];
   private lastHit = 0;
-  private shown = new Map<number, Point>();
+  private shown = new Map<number, Look>();
   private sparks: Spark[] = [];
   private floats: Float[] = [];
   private fallen: Fallen[] = [];
@@ -164,19 +166,36 @@ class BattleScene extends BoardScene {
     for (const effect of battle.effects.splice(0)) this.show(effect);
 
     // Kurallar saniyede 30 adım ilerler; ekrandaki yer araları yumuşatır.
-    const ease = 1 - Math.exp(-seconds * 22);
+    const part = session.running ? Math.min(1, session.lead / STEP) : 1;
+    const near = (rate: number) => 1 - Math.exp(-seconds * rate);
     const alive = new Set<number>();
-    for (const { id, x, y } of battle.units) {
-      alive.add(id);
-      const from = this.shown.get(id) ?? { x, y };
-      this.shown.set(id, { x: from.x + (x - from.x) * ease, y: from.y + (y - from.y) * ease });
+    for (const item of battle.units) {
+      alive.add(item.id);
+      const x = item.lastX + (item.x - item.lastX) * part;
+      const y = item.lastY + (item.y - item.lastY) * part;
+      const look = this.shown.get(item.id);
+      if (!look) {
+        this.shown.set(item.id, { x, y, face: item.face, walk: 0, phase: item.id, flash: 0 });
+        continue;
+      }
+      const dx = (x - look.x) * near(20);
+      const dy = (y - look.y) * near(20);
+      look.x += dx;
+      look.y += dy;
+      look.phase += (Math.hypot(dx, dy) * 3.4) / sizeOf(item.kind, item.boss);
+      look.face += (item.face - look.face) * near(18);
+      look.walk += (Number(item.moving) - look.walk) * near(12);
+      // Art arda gelen vuruşlarda asker durmadan yanıp sönmez.
+      look.flash = look.flash <= -0.5 && item.hurt > 0.1 ? 0.1 : Math.max(-0.5, look.flash - seconds);
     }
     for (const id of this.shown.keys()) if (!alive.has(id)) this.shown.delete(id);
 
     this.looking -= seconds;
     if (this.looking <= 0 && !this.touch?.moved && !this.touch?.map) {
-      const target = this.clampCamera(this.focus());
-      this.camera += (target - this.camera) * (1 - Math.exp(-seconds * (this.calm ? 30 : 3)));
+      const step = (this.clampCamera(this.focus()) - this.camera) * near(this.calm ? 30 : 3);
+      // Komutan kaleye dönünce kamera savrulmaz.
+      const limit = (this.calm ? 1000 : 16) * seconds;
+      this.camera += Math.max(-limit, Math.min(limit, step));
     }
     this.shaking = Math.max(0, this.shaking - seconds);
     this.wallShake = this.wallShake.map((left) => Math.max(0, left - seconds));
@@ -205,9 +224,12 @@ class BattleScene extends BoardScene {
     const { battle, status } = this.session;
     if (status.phase === "won") return FIELD;
     if (status.phase === "lost") return 0;
-    const { hero } = battle;
-    if (hero) return hero.x + (battle.stance === "retreat" ? 0 : 2);
-    return Math.max(4, ...battle.units.filter(({ side, kind }) => side === 0 && kind !== "miner").map(({ x }) => x));
+    const { hero, heroGoal, stance } = battle;
+    const army = battle.units.filter(({ side, kind }) => side === 0 && kind !== "miner" && kind !== "hero").map(({ x }) => x);
+    // Saldırıda ordunun önü, dokunulunca komutan izlenir.
+    if (stance === "attack" && army.length > 0 && !(heroGoal && hero)) return Math.max(...army) + 1.5;
+    if (hero) return hero.x + (stance === "retreat" ? 0 : 2);
+    return Math.max(4, ...army);
   }
 
   private smoke(seconds: number) {
@@ -258,7 +280,8 @@ class BattleScene extends BoardScene {
     }
     if (effect.type === "fall") {
       const { unit } = effect;
-      this.fallen.push({ unit, age: 0 });
+      const { x, y } = this.shown.get(unit.id) ?? unit;
+      this.fallen.push({ unit, at: { x, y }, age: 0 });
       this.spray(unit.x, this.depth(unit.y) + 0.9, unit.boss ? 26 : 7, ["#ffe066", "#ffffff", TEAMS[unit.side].light], { shape: "star", size: 0.2, fall: 5, life: 0.7, power: unit.boss ? 6 : 3 });
       if (unit.kind === "hero") this.announce("Komutan dinleniyor", "#8fc0ff");
       if (unit.boss) {
@@ -324,16 +347,16 @@ class BattleScene extends BoardScene {
     if (visible(MINE, 3)) ctx.drawImage(this.mineImage(), MINE - 1.9, 1.7 * TILT - 2.45, 4, 2.6);
 
     if (this.mark) this.drawMark(ctx, this.mark);
-    const place = (item: Unit) => this.shown.get(item.id) ?? item;
+    const place = (item: Unit): Look => this.shown.get(item.id) ?? { x: item.x, y: item.y, face: item.face, walk: 0, phase: 0, flash: 0 };
     for (const item of [...battle.units].sort((a, b) => place(a).y - place(b).y)) {
       const at = place(item);
       if (visible(at.x)) this.drawSoldier(ctx, item, at);
     }
-    for (const { unit: gone, age } of this.fallen) {
+    for (const { unit: gone, at, age } of this.fallen) {
       const t = age / 0.55;
       ctx.save();
       ctx.globalAlpha = 1 - t;
-      ctx.translate(gone.x - gone.face * t * 1.2, -this.depth(gone.y) - Math.sin(t * Math.PI * 0.6) * 1.1);
+      ctx.translate(at.x - gone.face * t * 1.2, -this.depth(at.y) - Math.sin(t * Math.PI * 0.6) * 1.1);
       if (!this.calm) ctx.rotate(-gone.face * t * 1.8);
       ctx.scale(gone.face, 1);
       drawUnit(ctx, { side: gone.side, kind: gone.kind, boss: gone.boss, hurt: age < 0.1 });
@@ -379,6 +402,18 @@ class BattleScene extends BoardScene {
           ctx.ellipse(x, y, unit * 0.16, unit * 0.09, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.globalAlpha = 1;
+        } else if (seed % 7 === 0) {
+          // Çiçek
+          for (let petal = 0; petal < 5; petal++) {
+            ctx.fillStyle = seed % 2 ? "#ffffff" : world.orb;
+            ctx.beginPath();
+            ctx.arc(x + Math.cos(petal * 1.257) * unit * 0.09, y + Math.sin(petal * 1.257) * unit * 0.07, unit * 0.06, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.fillStyle = "#ff9440";
+          ctx.beginPath();
+          ctx.arc(x, y, unit * 0.05, 0, Math.PI * 2);
+          ctx.fill();
         } else if (seed % 2 === 0) {
           ctx.strokeStyle = seed % 4 ? world.grass[1] : world.near;
           ctx.lineWidth = unit * 0.07;
@@ -416,7 +451,7 @@ class BattleScene extends BoardScene {
     return this.textures.get(key).getSourceImage() as HTMLCanvasElement;
   }
 
-  private drawSoldier(ctx: Ctx, item: Unit, { x, y: far }: Point) {
+  private drawSoldier(ctx: Ctx, item: Unit, { x, y: far, face, walk, phase, flash }: Look) {
     const { side, kind, boss, hp, maxHp, swing } = item;
     const size = sizeOf(kind, boss);
     ctx.save();
@@ -436,10 +471,10 @@ class BattleScene extends BoardScene {
       ctx.stroke();
     }
     ctx.save();
-    ctx.scale(item.face, 1);
+    ctx.scale(face, 1);
     const pose: Pose = {
-      side, kind, boss, moving: item.moving, phase: (item.walked * 3.4) / size, swing: swing === null ? null : swing / SWING,
-      digging: item.digging > 0, loaded: item.loaded, hurt: item.hurt > 0.1, clock: this.clock + item.id,
+      side, kind, boss, walk, phase, swing: swing === null ? null : Math.min(1, (swing + this.session.lead) / SWING),
+      digging: item.digging > 0, loaded: item.loaded, hurt: flash > 0, clock: this.clock + item.id,
     };
     drawUnit(ctx, pose);
     ctx.restore();
@@ -483,7 +518,8 @@ class BattleScene extends BoardScene {
   }
 
   private drawShots(ctx: Ctx) {
-    for (const { kind, side, from, to, fromY, toY, high, time, length } of this.session.battle.shots) {
+    for (const { kind, side, from, to, fromY, toY, high, time: past, length } of this.session.battle.shots) {
+      const time = past + this.session.lead;
       if (time < 0) continue;
       const t = Math.min(1, time / length);
       const start = kind === "rain" ? high : Math.abs(from - to) > 0 && (from === 0.5 || from === FIELD - 0.5) ? high : 1;
@@ -680,4 +716,4 @@ class BattleScene extends BoardScene {
   };
 }
 
-export const createGame = (parent: HTMLElement, session: Session) => startGame(parent, new BattleScene(session));
+export const createGame = (parent: HTMLElement, session: Session) => startGame(parent, new BattleScene(session), 2);

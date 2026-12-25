@@ -46,6 +46,9 @@ export type Unit = {
   boss: boolean;
   x: number;
   y: number;
+  /** Bir önceki adımdaki yeri; sahne iki adımın arasını doldurur. */
+  lastX: number;
+  lastY: number;
   /** Alanda yürürken tuttuğu sıra; ordu alana yayılır. */
   post: number;
   hp: number;
@@ -57,8 +60,6 @@ export type Unit = {
   /** Vuruşun başından beri geçen süre; vurmuyorsa null */
   swing: number | null;
   target: number | "castle" | null;
-  /** Yürüdüğü toplam yol; adımlar buna göre çizilir. */
-  walked: number;
   moving: boolean;
   digging: number;
   loaded: boolean;
@@ -199,6 +200,10 @@ export class Battle {
         this.effects.push({ type: "hero" });
       }
     }
+    for (const unit of this.units) {
+      unit.lastX = unit.x;
+      unit.lastY = unit.y;
+    }
     for (const unit of this.units) if (unit.hp > 0) this.move(unit);
     this.spread();
     this.fireTowers();
@@ -227,9 +232,9 @@ export class Battle {
     // Altın oranla dağılan sıralar: art arda çıkan askerler birbirinden uzak durur.
     const post = 0.3 + ((this.nextId * 0.618) % 1) * (DEPTH - 0.6);
     const unit: Unit = {
-      id: this.nextId++, side, kind, boss, x: side === 0 ? 1.2 : FIELD - 1.2, y: GATE, post, hp, maxHp: hp,
+      id: this.nextId++, side, kind, boss, x: side === 0 ? 1.2 : FIELD - 1.2, y: GATE, lastX: side === 0 ? 1.2 : FIELD - 1.2, lastY: GATE, post, hp, maxHp: hp,
       power: stats.damage * scale * rank * (side === 0 ? 1 + attack * 0.08 : 1) * (boss ? 1.3 : 1),
-      face: side === 0 ? 1 : -1, wait: 0.3, swing: null, target: null, walked: 0, moving: false, digging: 0, loaded: false,
+      face: side === 0 ? 1 : -1, wait: 0.3, swing: null, target: null, moving: false, digging: 0, loaded: false,
       charging: false, hurt: 0,
     };
     this.units.push(unit);
@@ -281,6 +286,7 @@ export class Battle {
     const stats = STATS[unit.kind];
     unit.wait -= STEP;
     unit.hurt = Math.max(0, unit.hurt - STEP);
+    const wasMoving = unit.moving;
     unit.moving = false;
     if (unit.swing !== null) {
       const before = unit.swing;
@@ -290,6 +296,8 @@ export class Battle {
       return;
     }
     if (unit.kind === "miner") return this.mine(unit);
+    // Duran asker küçük itmelerde yerinden oynamaz; yürü-dur titremesi olmaz.
+    const slack = wasMoving ? 0.12 : 0.55;
 
     const enemyWall = unit.side === 0 ? FIELD - WALL : WALL;
     const foe = this.nearest(unit);
@@ -301,13 +309,13 @@ export class Battle {
     if (foe && reaches) return this.attack(unit, foe);
     const { goal, y = unit.post, chase } = this.orders(unit);
     if (foe && chase(foe, gap)) {
-      if (isRanged(unit.kind)) return this.walk(unit, foe.x, foe.y);
+      if (isRanged(unit.kind)) return this.walk(unit, foe.x, foe.y, slack);
       // Rakibin yanına geçer; aynı rakibe koşanlar biraz yukarı ve aşağı yayılır.
       const side = unit.x <= foe.x ? 1 : -1;
-      return this.walk(unit, foe.x - side * stats.range * 0.75, foe.y + (unit.post / DEPTH - 0.5) * 1.1);
+      return this.walk(unit, foe.x - side * stats.range * 0.75, foe.y + (unit.post / DEPTH - 0.5) * 1.1, 0.12);
     }
     if (wallGap <= range && (unit.kind === "hero" || goal === enemyWall)) return this.attack(unit, "castle");
-    this.walk(unit, goal, y);
+    this.walk(unit, goal, y, slack);
     if (unit.kind === "hero" && unit.x < 4) unit.hp = Math.min(unit.maxHp, unit.hp + unit.maxHp * 0.08 * STEP);
   }
 
@@ -358,20 +366,22 @@ export class Battle {
         const dy = b.y - a.y || (a.id < b.id ? 0.01 : -0.01);
         const gap = Math.hypot(dx, dy);
         if (gap >= room) continue;
-        const push = ((room - gap) / gap) * 0.06;
-        a.x -= dx * push;
-        b.x += dx * push;
-        a.y = clampY(a.y - dy * push);
-        b.y = clampY(b.y + dy * push);
+        // Vuruşan asker yerini korur, gelen onun yanına kayar.
+        const push = ((room - gap) / gap) * 0.09;
+        const [holdA, holdB] = [a.swing === null ? 1 : 0.5, b.swing === null ? 1 : 0.5];
+        a.x -= dx * push * holdA;
+        b.x += dx * push * holdB;
+        a.y = clampY(a.y - dy * push * holdA);
+        b.y = clampY(b.y + dy * push * holdB);
       }
     }
   }
 
-  private walk(unit: Unit, goal: number, goalY: number) {
+  private walk(unit: Unit, goal: number, goalY: number, slack = 0.12) {
     const dx = goal - unit.x;
     const dy = clampY(goalY) - unit.y;
     const gap = Math.hypot(dx, dy);
-    if (gap < 0.12) {
+    if (gap < slack) {
       unit.face = unit.side === 0 ? 1 : -1;
       return;
     }
@@ -379,7 +389,6 @@ export class Battle {
     if (Math.abs(dx) > 0.15) unit.face = dx > 0 ? 1 : -1;
     unit.x += (dx / gap) * step;
     unit.y += (dy / gap) * step;
-    unit.walked += step;
     unit.moving = true;
   }
 

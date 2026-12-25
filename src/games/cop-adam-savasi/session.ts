@@ -72,6 +72,11 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
     return this.phase === "battle" && !this.paused;
   }
 
+  /** Son adımdan beri biriken süre; sahne hareketi bununla yumuşatır. */
+  get lead() {
+    return this.spare;
+  }
+
   update(seconds: number) {
     if (!this.running) return;
     this.spare += Math.min(0.1, seconds) * this.speed;
