@@ -45,6 +45,8 @@ export function GamePage({ game, rules, tips, questions }: Props) {
         slug={game.slug}
         name={game.name}
         category={game.category}
+        aim={game.aim}
+        levelCount={game.levels}
         howToPlay={
           <>
             <h2>Nasıl oynanır?</h2>
@@ -73,9 +75,14 @@ export function GamePage({ game, rules, tips, questions }: Props) {
                   <p>{answer}</p>
                 </div>
               ))}
+              <h3>Yıldızlar ne işe yarar?</h3>
+              <p>
+                {game.levels} bölümün her birinde en çok üç yıldız vardır. Yıldız topladıkça oyunlarda yanında
+                duran yeni arkadaşlar açılır. Takılırsan sonraki bölümlere geçebilirsin.
+              </p>
               <h3>Üye olmam gerekiyor mu?</h3>
               <p>
-                Hayır. Serin ve yarım kalan oyunun yalnızca bu tarayıcıda saklanır. Tarayıcı verilerini
+                Hayır. Yıldızların, serin ve yarım kalan oyunun yalnızca bu tarayıcıda saklanır. Tarayıcı verilerini
                 silersen onlar da silinir.
               </p>
             </div>

@@ -2,7 +2,7 @@ import type * as Phaser from "phaser";
 import { createEngine } from "@/lib/engine";
 import { playSound, vibrate } from "@/lib/sound";
 import { drawSideCar, drawWheel } from "../cars";
-import { BoardScene, startGame, toNumber, toShape } from "../kit";
+import { BUDDY_ORIGIN, BoardScene, startGame, toNumber, toShape } from "../kit";
 import { paletteColors } from "../palette";
 import { WHEELS, WHEEL_DROP, WHEEL_RADIUS, canHeight, heightAt } from "./rules";
 import type { Session, SessionEvent } from "./session";
@@ -17,6 +17,7 @@ class HillScene extends BoardScene {
   private world!: Phaser.GameObjects.Graphics;
   private panel!: Phaser.GameObjects.Graphics;
   private body!: Phaser.GameObjects.Image;
+  private driver!: Phaser.GameObjects.Image;
   private wheels: Phaser.GameObjects.Image[] = [];
   private marbles: Phaser.GameObjects.Image[] = [];
   private hint!: Phaser.GameObjects.Text;
@@ -54,6 +55,10 @@ class HillScene extends BoardScene {
     const [w, h] = [Math.ceil(unit * 2.9), Math.ceil(unit * 1.3)];
     const bodyKey = this.texture(`hill-car-${w}`, w, h, (ctx) => drawSideCar(ctx, w, h, paletteColors[0]));
     this.body = this.add.image(0, 0, bodyKey).setDepth(2).setOrigin(0.5, 0.62);
+    this.driver = this.add
+      .image(0, 0, this.buddyTexture(unit * 0.5, "happy"))
+      .setOrigin(...BUDDY_ORIGIN)
+      .setDepth(1.5);
     this.panel = this.add.graphics().setDepth(4);
     const size = Math.min(width, height);
     this.hint = this.label(width / 2, height * 0.3, "", size * 0.085).setDepth(5).setAlign("center");
@@ -91,6 +96,7 @@ class HillScene extends BoardScene {
     const lastX = firstX + width / unit + 2;
     world.clear();
 
+    this.drawSky(world, car.x * unit * 0.05);
     // Arkadaki tepeler daha yavaş kayar.
     for (const [speed, size, base, alpha] of [[0.12, 1.6, 0.5, 0.5], [0.3, 1.1, 0.62, 1]]) {
       const points = [{ x: 0, y: height }];
@@ -99,7 +105,7 @@ class HillScene extends BoardScene {
         points.push({ x: (i / 24) * width, y: height * base - (Math.sin(at * 0.55) + Math.sin(at * 0.23 + 2) * 1.4) * size * unit * 0.6 });
       }
       points.push({ x: width, y: height });
-      world.fillStyle(toNumber(this.theme.paperUnder), alpha).fillPoints(toShape(points), true);
+      world.fillStyle(toNumber(this.theme.grass), alpha * 0.55).fillPoints(toShape(points), true);
     }
 
     for (const x of road.checkpoints.slice(1)) this.drawFlag(toX(x), toY(heightAt(road, x)), this.theme.blue);
@@ -133,6 +139,11 @@ class HillScene extends BoardScene {
 
     const [cos, sin] = [Math.cos(car.angle), Math.sin(car.angle)];
     this.body.setPosition(toX(car.x), toY(car.y)).setRotation(-car.angle);
+    // Arkadaş, arabanın açık tavanından bakar.
+    const { phase } = this.session.status;
+    const mood = phase === "crashed" || phase === "empty" ? "sad" : car.grounded ? "happy" : "wow";
+    this.driver.setTexture(this.buddyTexture(unit * 0.5, mood));
+    this.driver.setPosition(toX(car.x - 0.12 * cos - 0.95 * sin), toY(car.y - 0.12 * sin + 0.95 * cos)).setRotation(-car.angle);
     this.wheels.forEach((wheel, i) => {
       const x = car.x + WHEELS[i] * cos - WHEEL_DROP * sin;
       const y = car.y + WHEELS[i] * sin + WHEEL_DROP * cos;

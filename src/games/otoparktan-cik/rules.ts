@@ -1,6 +1,7 @@
-import { dayNumber, describeDay, type DayKey } from "../../lib/day.ts";
+import { dayNumber, type DayKey } from "../../lib/day.ts";
+import { difficulty, levelOf } from "../../lib/level.ts";
 import { createRandom, dailySeed } from "../../lib/random.ts";
-import { FIRST_DAY, salts } from "./salts.ts";
+import { FIRST_DAY, levelSalts, salts } from "./salts.ts";
 
 export const SIZE = 6;
 export const EXIT_ROW = 2;
@@ -97,10 +98,11 @@ export function solve(vehicles: Vehicle[], start: number[]): Move[] | null {
 function layOut(day: DayKey, salt: number): Level | null {
   const random = createRandom(dailySeed(day, salt));
   const int = (count: number) => Math.floor(random() * count);
-  const target = [15, 7, 7, 9, 9, 12, 12][describeDay(day).weekdayIndex];
+  const target = difficulty(day, [15, 7, 7, 9, 9, 12, 12], [2, 3, 4, 5, 6, 7, 8, 10, 12, 14]);
   const vehicles: Vehicle[] = [{ line: EXIT_ROW, length: 2, vertical: false, color: 0 }];
   const positions = [int(3)];
-  const count = 9 + int(4);
+  // Kolay bölümlerde az araç vardır.
+  const count = (levelOf(day) === null ? 9 : Math.min(9, target + 2)) + int(4);
   for (let tries = 0; tries < 80 && vehicles.length < count; tries++) {
     const vehicle: Vehicle = {
       line: int(SIZE),
@@ -128,8 +130,9 @@ export function findSalt(day: DayKey): number {
   for (let salt = 0; ; salt++) if (layOut(day, 9000 + salt)) return salt;
 }
 
-/** Günün otoparkı: en kısa çözümü hafta sonuna doğru uzar. Üç yılın tohumu önceden bulunmuştur. */
+/** Günün otoparkı: en kısa çözümü hafta sonuna doğru uzar. Üç yılın ve bölümlerin tohumu önceden bulunmuştur. */
 export function createLevel(day: DayKey): Level {
-  const salt = salts[dayNumber(day) - dayNumber(FIRST_DAY)] ?? findSalt(day);
+  const level = levelOf(day);
+  const salt = (level === null ? salts[dayNumber(day) - dayNumber(FIRST_DAY)] : levelSalts[level - 1]) ?? findSalt(day);
   return layOut(day, 9000 + salt)!;
 }

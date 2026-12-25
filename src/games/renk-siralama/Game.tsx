@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Daily, SessionBoard } from "@/components/SessionBoard";
+import { Playing, SessionBoard } from "@/components/SessionBoard";
 import type { DayKey } from "@/lib/day";
+import { progressKey } from "@/lib/level";
 import { readStored } from "@/lib/storage";
 import { parseHistory } from "@/lib/streak";
 import { Session } from "./session";
@@ -10,13 +11,13 @@ import { Session } from "./session";
 const SLUG = "renk-siralama";
 
 export default function Game() {
-  return <Daily>{(day) => <Board key={day} day={day} />}</Daily>;
+  return <Playing>{(day) => <Board day={day} />}</Playing>;
 }
 
 function Board({ day }: { day: DayKey }) {
-  const [session] = useState(() => new Session(day, readStored(`${SLUG}:progress`)));
+  const [session] = useState(() => new Session(day, readStored(progressKey(SLUG, day))));
   const [isFirstGame] = useState(
-    () => session.status.moveCount === 0 && parseHistory(readStored(`${SLUG}:history`)).length === 0,
+    () => session.status.moveCount === 0 && parseHistory(readStored(`${SLUG}:history`)).length === 0 && readStored(`${SLUG}:levels`) === null,
   );
 
   return (

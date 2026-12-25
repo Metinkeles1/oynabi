@@ -1,7 +1,8 @@
 import type { DayKey } from "../../lib/day.ts";
 import { DailySession, type GameResult } from "../../lib/session.ts";
+import { starsFor } from "../../lib/stars.ts";
 import {
-  applyMove, createPuzzle, getMove, isSolved, undoMove, usefulMoves, type Move, type Tubes,
+  applyMove, createPuzzle, getMove, isSolved, solve, undoMove, usefulMoves, type Move, type Tubes,
 } from "./rules.ts";
 
 export type SessionEvent = { type: "move" | "undo"; move: Move } | { type: "restart" };
@@ -50,7 +51,15 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
   result(): GameResult | null {
     if (!isSolved(this.tubes)) return null;
     const moves = this.history.length;
-    return { day: this.day, score: moves, scoreLabel: "Hamle", summary: `${moves} hamlede bitirdim` };
+    const best = solve(this.initial)!.length;
+    return {
+      day: this.day,
+      score: moves,
+      scoreLabel: "Hamle",
+      summary: `${moves} hamlede bitirdim`,
+      stars: starsFor(moves, best, best * 1.4),
+      goal: `En çok ${best} hamlede bitir`,
+    };
   }
 
   save(): SavedProgress {

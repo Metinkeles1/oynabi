@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Daily, SessionBoard } from "@/components/SessionBoard";
+import { Playing, SessionBoard } from "@/components/SessionBoard";
 import type { DayKey } from "@/lib/day";
+import { progressKey } from "@/lib/level";
 import { readStored } from "@/lib/storage";
 import { SECTIONS } from "./rules";
 import { Session } from "./session";
@@ -10,11 +11,11 @@ import { Session } from "./session";
 const SLUG = "engelden-kac";
 
 export default function Game() {
-  return <Daily>{(day) => <Board key={day} day={day} />}</Daily>;
+  return <Playing>{(day) => <Board day={day} />}</Playing>;
 }
 
 function Board({ day }: { day: DayKey }) {
-  const [session] = useState(() => new Session(day, readStored(`${SLUG}:progress`)));
+  const [session] = useState(() => new Session(day, readStored(progressKey(SLUG, day))));
 
   return (
     <SessionBoard
@@ -27,7 +28,7 @@ function Board({ day }: { day: DayKey }) {
         return (parent) => createGame(parent, session);
       }}
       message={({ phase, attempt, section }) =>
-        phase === "finished" ? "Bitti!" : `Bölüm ${section + 1}/${SECTIONS} · ${attempt}. deneme`
+        phase === "finished" ? "Bitti!" : `Bayrak ${section + 1}/${SECTIONS} · ${attempt}. deneme`
       }
       controls={({ attempt, section, phase }) => (
         <button

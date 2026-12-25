@@ -1,7 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Buddy } from "@/components/Buddy";
+import { Clouds, Hills } from "@/components/Scenery";
 import { categories, categoryPath, categorySlugs } from "@/games";
+import { buddies } from "@/lib/buddies";
 import { site } from "@/lib/site";
 import { fontVariables } from "./fonts";
 import "./globals.css";
@@ -15,33 +18,34 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   colorScheme: "light dark",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#D9E4E8" },
-    { media: "(prefers-color-scheme: dark)", color: "#10171F" },
+    { media: "(prefers-color-scheme: light)", color: "#bfe7ff" },
+    { media: "(prefers-color-scheme: dark)", color: "#141a44" },
   ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="tr" className={fontVariables}>
-      <body className="flex min-h-svh flex-col bg-ground font-sans text-ink antialiased">
-        <header className="mx-auto w-full max-w-5xl px-4 pt-1 lg:pt-3">
-          <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-lg font-bold">
-            <svg viewBox="0 0 32 32" className="size-7" aria-hidden="true">
-              <rect x="3" y="3" width="26" height="26" rx="3" className="fill-paper" />
-              <path d="M3 6a3 3 0 0 1 3-3h20a3 3 0 0 1 3 3v5H3z" className="fill-binding" />
-              <circle cx="16" cy="20" r="6" className="fill-blue" />
-            </svg>
+      <body className="flex min-h-svh flex-col font-sans text-ink antialiased">
+        <Clouds />
+        <header className="relative mx-auto w-full max-w-5xl px-4 pt-1 lg:pt-3">
+          <Link href="/" className="inline-flex min-h-11 items-center gap-1 font-display text-2xl">
+            <Buddy buddy={buddies[0]} className="-my-1 size-10" />
             {site.name}
           </Link>
         </header>
-        <main className="grow">{children}</main>
-        <footer className="mx-auto w-full max-w-5xl px-4 pb-6">
-          <nav aria-label="Kategoriler" className="flex flex-wrap gap-x-5 border-t border-ink-soft/40 pt-2">
+        <main className="relative grow">{children}</main>
+        <Hills />
+        <footer className="bg-grass text-grass-ink">
+          <nav aria-label="Kategoriler" className="mx-auto flex w-full max-w-5xl flex-wrap gap-x-5 px-4 pb-6">
             {categorySlugs.map((slug) => (
-              <Link key={slug} href={categoryPath(slug)} className="text-link">
+              <Link key={slug} href={categoryPath(slug)} className="inline-flex min-h-11 items-center font-bold underline">
                 {categories[slug].title}
               </Link>
             ))}
+            <Link href="/arkadaslar" className="inline-flex min-h-11 items-center font-bold underline">
+              Arkadaşlarım
+            </Link>
           </nav>
         </footer>
       </body>

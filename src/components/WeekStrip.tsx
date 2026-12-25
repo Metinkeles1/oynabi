@@ -21,7 +21,7 @@ export function WeekStrip({ slugs }: { slugs: string[] }) {
 
   return (
     <div>
-      <ol className="grid grid-cols-7 overflow-hidden rounded-sm bg-paper shadow-leaf">
+      <ol className="grid grid-cols-7 overflow-hidden rounded-2xl bg-paper shadow-leaf">
         {SHORT_WEEKDAYS.map((label, index) => {
           const key = days?.[index];
           const done = key !== undefined && history.includes(key);

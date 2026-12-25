@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Daily } from "@/components/SessionBoard";
+import { Playing } from "@/components/SessionBoard";
 import { VersusBoard } from "@/components/VersusBoard";
 import type { DayKey } from "@/lib/day";
+import { progressKey } from "@/lib/level";
 import { readStored } from "@/lib/storage";
 import { VersusSession } from "@/lib/versus";
 import { rules } from "./rules";
@@ -11,11 +12,11 @@ import { rules } from "./rules";
 const SLUG = "mangala";
 
 export default function Game() {
-  return <Daily>{(day) => <Board key={day} day={day} />}</Daily>;
+  return <Playing>{(day) => <Board day={day} />}</Playing>;
 }
 
 function Board({ day }: { day: DayKey }) {
-  const [session] = useState(() => new VersusSession(rules, day, readStored(`${SLUG}:progress`)));
+  const [session] = useState(() => new VersusSession(rules, day, readStored(progressKey(SLUG, day))));
 
   return (
     <VersusBoard

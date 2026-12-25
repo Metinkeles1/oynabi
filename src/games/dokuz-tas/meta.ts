@@ -8,6 +8,8 @@ export const dokuzTas = {
   description:
     "Dokuz taşı bilgisayara karşı veya aynı telefonda iki kişi oyna. Üçlü yap, rakibin taşlarını topla. Üyelik yok, ücretsiz.",
   category: "strateji",
+  aim: "Üç taşı yan yana getir!",
+  levels: 12,
   cover: "/kapaklar/dokuz-tas.svg",
   shareImage: "/paylasim/dokuz-tas.png",
 } as const satisfies GameMeta;

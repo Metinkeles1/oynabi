@@ -1,11 +1,12 @@
-import { describeDay, type DayKey } from "./day.ts";
+import type { DayKey } from "./day.ts";
+import { difficulty } from "./level.ts";
 import { createRandom, dailySeed } from "./random.ts";
 import { DailySession, type GameResult } from "./session.ts";
 
 /** 0 başlayan oyuncudur; bilgisayara karşı oyunda hep insandır. */
 export type Side = 0 | 1;
 export type Mode = "computer" | "friend";
-export type Level = 1 | 2 | 3 | 4;
+export type Level = 0 | 1 | 2 | 3 | 4;
 
 export type VersusRules<State, Move> = {
   start: () => State;
@@ -14,7 +15,7 @@ export type VersusRules<State, Move> = {
   winner: (state: State) => Side | "draw" | null;
   choose: (state: State, level: Level, random: () => number) => Move;
   /** Kazanan insan için paylaşım cümlesi ve sayısı. */
-  victory: (state: State, moveCount: number) => Pick<GameResult, "score" | "scoreLabel" | "summary">;
+  victory: (state: State, moveCount: number) => Pick<GameResult, "score" | "scoreLabel" | "summary" | "stars" | "goal">;
 };
 
 export type VersusStatus = {
@@ -26,10 +27,13 @@ export type VersusStatus = {
 };
 export type VersusEvent<State, Move> = { type: "move"; move: Move; before: State } | { type: "reset" };
 
-export const levelNames: Record<Level, string> = { 1: "kolay", 2: "orta", 3: "zor", 4: "çok zor" };
+export const levelNames: Record<Level, string> = { 0: "çok kolay", 1: "kolay", 2: "orta", 3: "zor", 4: "çok zor" };
+
+/** Rakip her iki bölümde bir güçlenir. */
+export const VERSUS_LEVELS = 12;
 
 export function levelFor(day: DayKey): Level {
-  return ([4, 1, 1, 2, 2, 3, 3] as const)[describeDay(day).weekdayIndex];
+  return difficulty<Level>(day, [4, 1, 1, 2, 2, 3, 3], [0, 0, 1, 1, 2, 3], VERSUS_LEVELS);
 }
 
 export class VersusSession<State, Move> extends DailySession<VersusStatus, VersusEvent<State, Move>> {

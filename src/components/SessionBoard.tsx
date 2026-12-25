@@ -1,23 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { dayKey, type DayKey } from "@/lib/day";
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import type { DayKey } from "@/lib/day";
+import { levelOf, progressKey } from "@/lib/level";
 import type { DailySession } from "@/lib/session";
 import { writeStored } from "@/lib/storage";
-import { LoadingMarbles } from "./BoardLoading";
+import { BoardLoading, LoadingMarbles } from "./BoardLoading";
 import { useGameShell } from "./GameShell";
 import { ResultPanel } from "./ResultPanel";
 
-/** Gece yarısı oynayan kişi bölümünü bitirebilsin diye gün kendiliğinden değişmez. */
-export function Daily({ children }: { children: (day: DayKey) => ReactNode }) {
-  const [day, setDay] = useState<DayKey>(() => dayKey());
-  const { today } = useGameShell();
+/** Açık olan bölümü veya günün oyununu kurar. Gece yarısı oynayan bitirebilsin diye gün kendiliğinden değişmez. */
+export function Playing({ children }: { children: (key: DayKey) => ReactNode }) {
+  const { today, playing, round, open } = useGameShell();
+  if (!playing) return <BoardLoading />;
   return (
     <>
-      {children(day)}
-      {today && today !== day && (
-        <button type="button" className="button mt-3 w-full" onClick={() => setDay(today)}>
-          Yeni günün bölümüne geç
+      <Fragment key={`${playing}-${round}`}>{children(playing)}</Fragment>
+      {today && today !== playing && levelOf(playing) === null && (
+        <button type="button" className="button mt-3 w-full" onClick={() => open(today)}>
+          Yeni günün oyununa geç
         </button>
       )}
     </>
@@ -39,8 +40,8 @@ type Props<Status, Event> = {
   tall?: boolean;
   /** Konfeti görülsün diye sonuç biraz bekler. */
   resultDelay?: number;
-  /** Yarış gibi yeniden denenen oyunlarda sonuç kutusunda ikinci düğme olur. */
-  replay?: { label: string; run: () => void };
+  /** Yarış gibi oyunlar en iyi süreyi silmeden yeniden başlar. */
+  replay?: () => void;
   message: (status: Status) => string;
   controls?: (status: Status) => ReactNode;
   /** Oyun kaybedilince tahtanın üstünde çıkan kutu. */
@@ -54,8 +55,9 @@ export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
   const [loading, setLoading] = useState<"waiting" | "ready" | "failed">("waiting");
   const [showResult, setShowResult] = useState(() => session.result() !== null);
   const status = useSyncExternalStore(session.subscribe, session.getStatus);
-  const { complete } = useGameShell();
-  const finished = session.result() !== null;
+  const { complete, resultFor } = useGameShell();
+  const result = resultFor(session.result());
+  const finished = result !== null;
   const currentNotice = notice?.(status);
 
   // Phaser ayrı iner ve ayrı bir görevde açılır; sayfa bu sırada dokunmaya cevap verir.
@@ -80,7 +82,7 @@ export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
     let timer = 0;
     let wasFinished = session.result() !== null;
     const unsubscribe = session.subscribe(() => {
-      writeStored(`${slug}:progress`, session.save());
+      writeStored(progressKey(slug, session.day), session.save());
       const result = session.result();
       if (!result) {
         window.clearTimeout(timer);
@@ -108,7 +110,7 @@ export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
             Oyun yüklenemedi. Bağlantını kontrol edip sayfayı yenile.
           </p>
         )}
-        {loading === "ready" && showResult && <ResultPanel replay={replay} onClose={() => setShowResult(false)} />}
+        {loading === "ready" && showResult && result && <ResultPanel result={result} replay={replay} onClose={() => setShowResult(false)} />}
         {loading === "ready" && currentNotice && (
           <section aria-label="Oyun sonu" className="result-panel notice-panel">
             <div className="result-leaf pb-4">

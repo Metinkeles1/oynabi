@@ -1,4 +1,5 @@
-import { describeDay, type DayKey } from "../../lib/day.ts";
+import type { DayKey } from "../../lib/day.ts";
+import { difficulty, levelOf } from "../../lib/level.ts";
 import { createRandom, dailySeed } from "../../lib/random.ts";
 
 /** Uzunluk birimi bilyenin çapıdır, süreler saniyedir. */
@@ -87,7 +88,11 @@ export function solve(course: Course): number[] | null {
 
 function layOut(day: DayKey, salt: number): Course {
   const random = createRandom(dailySeed(day, salt));
-  const speed = [9.2, 7.5, 7.5, 8, 8, 8.6, 8.6][describeDay(day).weekdayIndex];
+  const speed = difficulty(day, [9.2, 7.5, 7.5, 8, 8, 8.6, 8.6], [5.5, 6, 6.4, 6.8, 7.2, 7.6, 8, 8.4, 8.8, 9.2]);
+  // İlk bölümlerde engeller hem seyrek hem alçaktır.
+  const level = levelOf(day) ?? Infinity;
+  const calm = Math.max(0, 1 - (level - 1) / 12);
+  const kinds = KINDS.filter((kind) => (level > 3 || kind === "eraser" || kind === "ruler") && (level > 8 || kind !== "pencil"));
   const sectionLength = speed * SECTION_SECONDS;
   const obstacles: Obstacle[] = [];
   for (let section = 0; section < SECTIONS; section++) {
@@ -95,10 +100,10 @@ function layOut(day: DayKey, salt: number): Course {
     // Her bölümün başında nefes payı vardır; son bölüme doğru aralıklar daralır.
     let x = section * sectionLength + speed * 1.5;
     while (x < end - speed * 0.6) {
-      const choices = section === 0 ? KINDS.filter((kind) => kind !== "pencil") : KINDS;
+      const choices = section === 0 ? kinds.filter((kind) => kind !== "pencil") : kinds;
       const kind = choices[Math.floor(random() * choices.length)];
       obstacles.push({ kind, x, ...SIZES[kind], color: Math.floor(random() * 8) });
-      const rest = 1.15 - section * 0.08 + random() * 0.55 + (kind === "pencil" ? 0.35 : 0);
+      const rest = 1.15 - section * 0.08 + random() * 0.55 + (kind === "pencil" ? 0.35 : 0) + calm * 1.1;
       x += SIZES[kind].width + speed * rest;
     }
   }

@@ -1,19 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Daily, SessionBoard } from "@/components/SessionBoard";
+import { Playing, SessionBoard } from "@/components/SessionBoard";
 import type { DayKey } from "@/lib/day";
+import { progressKey } from "@/lib/level";
 import { readStored } from "@/lib/storage";
 import { Session } from "./session";
 
 const SLUG = "blok-yerlestirme";
 
 export default function Game() {
-  return <Daily>{(day) => <Board key={day} day={day} />}</Daily>;
+  return <Playing>{(day) => <Board day={day} />}</Playing>;
 }
 
 function Board({ day }: { day: DayKey }) {
-  const [session] = useState(() => new Session(day, readStored(`${SLUG}:progress`)));
+  const [session] = useState(() => new Session(day, readStored(progressKey(SLUG, day))));
   const { goal } = session.puzzle;
 
   return (

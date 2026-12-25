@@ -1,6 +1,6 @@
 import type * as Phaser from "phaser";
 import { playSound, vibrate } from "@/lib/sound";
-import { BoardScene, startGame, toNumber } from "../kit";
+import { BUDDY_ORIGIN, BoardScene, startGame, toNumber } from "../kit";
 import { paletteColors } from "../palette";
 import { RADIUS, type Obstacle } from "./rules";
 import type { Session, SessionEvent } from "./session";
@@ -46,30 +46,12 @@ class RunnerScene extends BoardScene {
     this.ground = height * 0.78;
     this.world = this.add.graphics();
     this.ball = this.add
-      .image(RUNNER_X * this.unit, 0, this.runnerTexture())
+      .image(RUNNER_X * this.unit, 0, this.buddyTexture(this.unit * RADIUS, "happy"))
+      .setOrigin(...BUDDY_ORIGIN)
       .setDepth(2);
     this.hint = this.label(width / 2, height * 0.3, "", this.unit * 1.05).setDepth(3).setAlign("center");
     this.updateHint();
     this.draw();
-  }
-
-  /** Dönüşü belli olsun diye bilyenin üstünde yıldız vardır. */
-  private runnerTexture() {
-    const size = Math.ceil(this.unit * RADIUS * 2);
-    const base = this.ballTexture(paletteColors[0], size);
-    const key = `runner-${size}`;
-    return this.texture(key, size, size, (ctx) => {
-      ctx.drawImage(this.textures.get(base).getSourceImage() as HTMLCanvasElement, 0, 0);
-      ctx.translate(size / 2, size / 2);
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      for (let i = 0; i < 10; i++) {
-        const radius = size * (i % 2 === 0 ? 0.3 : 0.13);
-        const angle = (i * Math.PI) / 5 - Math.PI / 2;
-        ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
-      }
-      ctx.fill();
-    });
   }
 
   update(_time: number, delta: number) {
@@ -88,6 +70,7 @@ class RunnerScene extends BoardScene {
     const { unit, ground, world } = this;
     const line = Math.max(2, unit * 0.06);
     world.clear();
+    this.drawSky(world, runner.x * unit * 0.15);
 
     // Zemin bir cetveldir; çizgiler hızı gösterir.
     world.fillStyle(toNumber(this.theme.paperUnder), 1);
@@ -122,7 +105,11 @@ class RunnerScene extends BoardScene {
     }
 
     this.ball.setPosition(RUNNER_X * unit, ground - (runner.y + RADIUS) * unit);
-    this.ball.setRotation(runner.x / RADIUS);
+    const { phase } = this.session.status;
+    const mood = phase === "crashed" ? "sad" : runner.jumps > 0 ? "wow" : "happy";
+    this.ball.setTexture(this.buddyTexture(unit * RADIUS, mood));
+    // Yerde sağa sola sallanarak koşar, havada burnunu gittiği yöne çevirir.
+    this.ball.setRotation(runner.jumps > 0 ? -runner.velocity * 0.025 : Math.sin(runner.x * 2.4) * 0.16);
   }
 
   private drawFlag(at: number, color: string) {

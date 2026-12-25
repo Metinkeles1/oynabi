@@ -1,4 +1,5 @@
 import { dayNumber, type DayKey } from "../../lib/day.ts";
+import { levelOf } from "../../lib/level.ts";
 import { createRandom } from "../../lib/random.ts";
 import { words } from "./words.ts";
 
@@ -23,7 +24,13 @@ const order = (() => {
   return mixed;
 })();
 
-export const wordFor = (day: DayKey) => order[dayNumber(day) % order.length];
+/** Bölümlerin kelimeleri listenin, günün kelimesine en geç sıra gelecek yerinden alınır. */
+const LEVEL_WORDS = 440;
+
+export function wordFor(day: DayKey): string {
+  const level = levelOf(day);
+  return order[(level === null ? dayNumber(day) : LEVEL_WORDS + level) % order.length];
+}
 
 export function evaluate(guess: string, answer: string): Mark[] {
   const marks: Mark[] = [...guess].map((letter, i) => (letter === answer[i] ? "correct" : "absent"));

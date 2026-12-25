@@ -1,3 +1,4 @@
+import { starsFor } from "../../lib/stars.ts";
 import type { Level, Side, VersusRules } from "../../lib/versus.ts";
 
 /** 24 noktanın 7x7 ızgaradaki yerleri; dıştan içe üç kare, her birinde sol üstten saat yönünde. */
@@ -137,13 +138,13 @@ function search(state: State, depth: number, alpha: number, beta: number): numbe
   return best;
 }
 
-const DEPTHS: Record<Level, number> = { 1: 0, 2: 1, 3: 2, 4: 3 };
+const DEPTHS: Record<Level, number> = { 0: 0, 1: 0, 2: 1, 3: 2, 4: 3 };
 
 export function choose(state: State, level: Level, random: () => number): Move {
   let best: { move: Move; value: number } | null = null;
   for (const move of legalMoves(state)) {
     // Kolay seviyede büyük pay, bilgisayarın ara sıra fırsat kaçırmasını sağlar.
-    const noise = random() * (level === 1 ? 40 : 4);
+    const noise = random() * [160, 40, 4, 4, 4][level];
     const value: number = -search(apply(state, move), DEPTHS[level], -Infinity, best ? -(best.value - noise) : Infinity) + noise;
     if (!best || value > best.value) best = { move, value };
   }
@@ -158,6 +159,9 @@ export const rules: VersusRules<State, Move> = {
   choose,
   victory: (_, moveCount) => {
     const moves = Math.ceil(moveCount / 2);
-    return { score: moves, scoreLabel: "Hamle", summary: `bilgisayarı ${moves} hamlede yendim` };
+    return {
+      score: moves, scoreLabel: "Hamle", summary: `bilgisayarı ${moves} hamlede yendim`,
+      stars: starsFor(moves, 18, 26), goal: "En çok 18 hamlede kazan",
+    };
   },
 };

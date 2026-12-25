@@ -1,4 +1,5 @@
-import { describeDay, type DayKey } from "../../lib/day.ts";
+import type { DayKey } from "../../lib/day.ts";
+import { difficulty } from "../../lib/level.ts";
 import { createRandom, dailySeed } from "../../lib/random.ts";
 
 export const SIZE = 8;
@@ -40,7 +41,7 @@ export type Placed = { state: State; filled: number[]; cleared: number[]; lines:
 export type Puzzle = { seed: number; goal: number };
 
 export function goalFor(day: DayKey): number {
-  return [15, 8, 8, 10, 10, 12, 12][describeDay(day).weekdayIndex];
+  return difficulty(day, [15, 8, 8, 10, 10, 12, 12], [2, 3, 4, 5, 6, 7, 8, 10, 12, 15]);
 }
 
 function drawHand(seed: number, round: number): number[] {

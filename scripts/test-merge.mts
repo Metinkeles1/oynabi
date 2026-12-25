@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { dayFromNumber, dayNumber } from "../src/lib/day.ts";
 import {
-  directions, goalFor, hasMove, slide, spawn, startBoard, type Board, type Direction,
+  directions, goalFor, hasMove, slide, startBoard, type Board, type Direction,
 } from "../src/games/sayi-birlestirme/rules.ts";
+import { finishMerge } from "./merge-bot.mts";
 import { Session } from "../src/games/sayi-birlestirme/session.ts";
 
 const row = (...cells: number[]): Board => [...cells, ...new Array(12).fill(0)];
@@ -15,35 +16,11 @@ assert.equal(slide(row(2, 0, 0, 0), "down")!.board[12], 2);
 assert.equal(hasMove([2, 4, 2, 4, 4, 2, 4, 2, 2, 4, 2, 4, 4, 2, 4, 2]), false);
 assert.deepEqual(startBoard("2026-12-28"), startBoard("2026-12-28"));
 
-/** Basit oyuncu: boş kare, köşe ve sıralı dizilişe bakar, iki hamle ileriyi dener. */
-const WEIGHTS = [15, 14, 13, 12, 8, 9, 10, 11, 7, 6, 5, 4, 0, 1, 2, 3].map((n) => 1.6 ** n);
-const score = (board: Board) =>
-  board.reduce((sum, value, i) => sum + value * WEIGHTS[i], 0) * (1 + board.filter((v) => v === 0).length * 0.12);
-function best(day: string, turn: number, board: Board, depth: number): [number, Direction | null] {
-  let top: [number, Direction | null] = [-1, null];
-  for (const direction of directions) {
-    const moved = slide(board, direction);
-    if (!moved) continue;
-    const next = spawn(day, turn, moved.board).board;
-    const value = depth === 0 ? score(next) : best(day, turn + 1, next, depth - 1)[0];
-    if (value > top[0]) top = [value, direction];
-  }
-  return top;
-}
-
 const start = dayNumber("2026-12-25");
 let most = 0;
 for (let i = 0; i < 731; i++) {
   const day = dayFromNumber(start + i);
-  // Bazı günler daha ileriyi görmek gerekir.
-  let won: Session | null = null;
-  for (let depth = 2; depth <= 5 && !won; depth++) {
-    const attempt = new Session(day);
-    while (!attempt.status.won && !attempt.status.lost) {
-      attempt.move(best(day, attempt.status.moveCount + 2, attempt.board, depth)[1]!);
-    }
-    if (attempt.status.won) won = attempt;
-  }
+  const won = finishMerge(day);
   assert.ok(won, `${day}: hedef ${goalFor(day)} bulunamadı`);
   most = Math.max(most, won.status.moveCount);
   if (i < 5) {

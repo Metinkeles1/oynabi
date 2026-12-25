@@ -1,10 +1,16 @@
 import * as Phaser from "phaser";
+import { buddyShapes, findBuddy, type Mood } from "@/lib/buddies";
+import { readStored } from "@/lib/storage";
+import { BUDDY_KEY } from "@/lib/useStars";
 
 export type Point = { x: number; y: number };
-type Theme = Record<"ground" | "paper" | "paperUnder" | "ink" | "inkSoft" | "red" | "blue" | "onBlue", string>;
+type Theme = Record<"ground" | "paper" | "paperUnder" | "ink" | "inkSoft" | "red" | "blue" | "onBlue" | "sky" | "grass", string>;
 type TextOptions = { color?: string; display?: boolean };
 
 export const toNumber = (css: string) => Phaser.Display.Color.HexStringToColor(css).color;
+
+/** Arkadaş dokusunda gövde merkezinin yeri */
+export const BUDDY_ORIGIN = [0.5, 2.1 / 3.3] as const;
 
 /** Phaser yalnızca x ve y okur ama tipi Vector2 ister. */
 export const toShape = (points: Point[]) => points as Phaser.Math.Vector2[];
@@ -58,6 +64,8 @@ export abstract class BoardScene extends Phaser.Scene {
       red: read("--red"),
       blue: read("--blue"),
       onBlue: read("--on-blue"),
+      sky: read("--ground"),
+      grass: read("--grass"),
     };
     this.fonts = {
       sans: `${read("--font-sans-latin")}, ${read("--font-sans-ext")}, sans-serif`,
@@ -194,6 +202,47 @@ export abstract class BoardScene extends Phaser.Scene {
       ctx.ellipse(-0.42, -0.6, 0.26, 0.13, -0.6, 0, Math.PI * 2);
       ctx.fillStyle = "rgb(255 255 255 / 0.75)";
       ctx.fill();
+    });
+  }
+
+  /** Oyuncunun seçtiği arkadaş. Doku gövdeden büyüktür; gövdenin merkezi BUDDY_ORIGIN noktasındadır. */
+  protected buddyTexture(radius: number, mood: Mood) {
+    const buddy = findBuddy(readStored(BUDDY_KEY));
+    const size = Math.max(4, Math.round(radius));
+    return this.texture(`buddy-${buddy.id}-${mood}-${size}`, size * 3, size * 3.3, (ctx) => {
+      ctx.scale(size, size);
+      ctx.translate(1.5, 2.1);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (const { d, fill, stroke, width = 0, opacity = 1 } of buddyShapes(buddy, mood)) {
+        const path = new Path2D(d);
+        ctx.globalAlpha = opacity;
+        if (fill) {
+          ctx.fillStyle = fill;
+          ctx.fill(path);
+        }
+        if (stroke) {
+          ctx.strokeStyle = stroke;
+          ctx.lineWidth = width;
+          ctx.stroke(path);
+        }
+      }
+    });
+  }
+
+  /** Oyun gökyüzünde geçiyorsa arka plan: gök, güneş ve yavaş kayan bulutlar. */
+  protected drawSky(graphics: Phaser.GameObjects.Graphics, shift: number) {
+    const { width, height } = this.scale;
+    const size = Math.min(width, height);
+    graphics.fillStyle(toNumber(this.theme.sky), 1).fillRect(0, 0, width, height);
+    graphics.fillStyle(0xffd84a, 1).fillCircle(width * 0.84, height * 0.25, size * 0.075);
+    graphics.fillStyle(0xffffff, this.darkMode.matches ? 0.16 : 0.85);
+    [[0.1, 0.2, 1], [0.55, 0.3, 0.75], [1.05, 0.16, 0.9]].forEach(([x, y, scale]) => {
+      const span = width * 1.5;
+      const r = size * 0.05 * scale;
+      const at = ((((x * width - shift) % span) + span) % span) - width * 0.25;
+      graphics.fillCircle(at, height * y, r).fillCircle(at + r * 1.2, height * y - r * 0.6, r * 1.3);
+      graphics.fillCircle(at + r * 2.6, height * y, r).fillRect(at, height * y, r * 2.6, r);
     });
   }
 

@@ -1,4 +1,5 @@
-import { describeDay, type DayKey } from "../../lib/day.ts";
+import type { DayKey } from "../../lib/day.ts";
+import { difficulty } from "../../lib/level.ts";
 import { createRandom, dailySeed } from "../../lib/random.ts";
 
 export const CAPACITY = 4;
@@ -10,11 +11,8 @@ export type Tube = readonly number[];
 export type Tubes = readonly Tube[];
 export type Move = { from: number; to: number; count: number };
 
-/** Pazar'dan başlayarak haftanın günlerine göre renk sayısı. */
-const COLORS_BY_WEEKDAY = [8, 5, 5, 6, 6, 7, 7];
-
 export function colorCount(day: DayKey): number {
-  return COLORS_BY_WEEKDAY[describeDay(day).weekdayIndex];
+  return difficulty(day, [8, 5, 5, 6, 6, 7, 7], [2, 3, 3, 4, 4, 5, 5, 6, 7, 8]);
 }
 
 /** Üstte yan yana duran aynı renkli bilyelerin sayısı. */

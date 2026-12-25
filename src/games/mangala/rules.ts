@@ -1,3 +1,4 @@
+import { starsFor } from "../../lib/stars.ts";
 import type { Level, Side, VersusRules } from "../../lib/versus.ts";
 
 /**
@@ -93,14 +94,14 @@ function search(state: State, depth: number, alpha: number, beta: number): numbe
   return best;
 }
 
-const DEPTHS: Record<Level, number> = { 1: 0, 2: 2, 3: 4, 4: 5 };
+const DEPTHS: Record<Level, number> = { 0: 0, 1: 0, 2: 2, 3: 4, 4: 5 };
 
 export function choose(state: State, level: Level, random: () => number): Move {
   const scored = legalMoves(state).map((move) => {
     const next = sow(state, move)!.state;
     const sign = next.turn === state.turn ? 1 : -1;
     // Eşit hamleler arasında seçim güne göre değişir.
-    return { move, value: sign * search(next, DEPTHS[level], -Infinity, Infinity) + random() * 0.5 };
+    return { move, value: sign * search(next, DEPTHS[level], -Infinity, Infinity) + random() * (level === 0 ? 14 : 0.5) };
   });
   return scored.reduce((best, item) => (item.value > best.value ? item : best)).move;
 }
@@ -115,5 +116,7 @@ export const rules: VersusRules<State, Move> = {
     score: `${pits[6]}-${TOTAL - pits[6]}`,
     scoreLabel: "Taş",
     summary: `bilgisayarı ${pits[6]}-${TOTAL - pits[6]} yendim`,
+    stars: starsFor(TOTAL - pits[6], 18, 22),
+    goal: "En az 30 taş topla",
   }),
 };

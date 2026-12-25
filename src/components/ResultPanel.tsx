@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { msUntilNextDay } from "@/lib/day";
+import { levelKey, levelOf } from "@/lib/level";
+import type { GameResult } from "@/lib/session";
+import { Buddy } from "./Buddy";
 import { useGameShell } from "./GameShell";
+import { StarRow } from "./Stars";
 
 function Countdown() {
   const [left, setLeft] = useState(() => msUntilNextDay());
@@ -15,39 +19,55 @@ function Countdown() {
   return <strong className="tabular-nums text-ink">{parts.map((n) => String(n).padStart(2, "0")).join(":")}</strong>;
 }
 
-/** Bölüm bitince tahtanın üstüne gelen takvim yaprağı. */
-type Props = { onClose: () => void; replay?: { label: string; run: () => void } };
+type Props = {
+  result: GameResult;
+  onClose: () => void;
+  /** Oyunun kendi yeniden başlatması; yoksa bölüm baştan açılır. */
+  replay?: () => void;
+};
 
-export function ResultPanel({ onClose, replay }: Props) {
-  const { today, streak, result, share, shareNote } = useGameShell();
-  if (!result) return null;
+/** Bölüm bitince tahtanın üstüne gelen kutlama. */
+export function ResultPanel({ result, onClose, replay }: Props) {
+  const { streak, buddy, unlocked, levelCount, open, replay: replayLevel, share, shareNote } = useGameShell();
+  const level = levelOf(result.day);
+  const following = level !== null && level < levelCount ? level + 1 : null;
 
   return (
     <section aria-label="Sonuç" className="result-panel">
       <div className="result-leaf">
-        <h2 className="font-display text-3xl leading-none">{result.title ?? "Bölüm tamam"}</h2>
-        <dl className="mt-2 grid grid-cols-2">
-          {[
-            { label: result.scoreLabel, value: result.score },
-            { label: "Günlük seri", value: streak },
-          ].map(({ label, value }) => (
-            <div key={label} className="flex flex-col-reverse">
-              <dt className="text-ink-soft">{label}</dt>
-              <dd className="font-display text-6xl leading-none">{value}</dd>
-            </div>
-          ))}
-        </dl>
-        {result.day === today && (
-          <p className="mt-2 text-ink-soft">
-            Yeni bölüme <Countdown />
+        <StarRow stars={result.stars} className="size-12" pop />
+        <div className="mt-1 flex items-center justify-center gap-3">
+          <Buddy buddy={unlocked ?? buddy} mood={unlocked ? "wow" : "happy"} className="buddy-hop size-16 shrink-0" />
+          <div className="text-left">
+            <h2 className="font-display text-3xl leading-none">{unlocked ? `${unlocked.name} geldi!` : (result.title ?? "Başardın!")}</h2>
+            <p className="mt-1 text-ink-soft">
+              {result.scoreLabel}: <strong className="text-ink">{result.score}</strong>
+            </p>
+          </div>
+        </div>
+        <p className="mt-2 leading-tight text-ink-soft">
+          {unlocked ? "Yeni bir arkadaş kazandın." : result.stars < 3 ? `3 yıldız için: ${result.goal}` : "Üç yıldız! Harikasın."}
+        </p>
+        {level === null && (
+          <p className="mt-1 text-ink-soft">
+            Seri: <strong className="text-ink">{streak} gün</strong> · Yenisi <Countdown />
           </p>
         )}
-        <button type="button" className="button mt-3 w-full" onClick={share}>
-          {shareNote || "Sonucu paylaş"}
+        <button
+          type="button"
+          className="button mt-3 w-full"
+          onClick={() => (level === null ? share() : following ? open(levelKey(following)) : onClose())}
+        >
+          {level === null ? shareNote || "Sonucu paylaş" : following ? "Sonraki bölüm" : "Bütün bölümler bitti!"}
         </button>
-        <button type="button" className="text-link" onClick={replay?.run ?? onClose}>
-          {replay?.label ?? "Tahtaya dön"}
-        </button>
+        <div className="flex justify-center gap-6">
+          <button type="button" className="text-link" onClick={replay ?? replayLevel}>
+            Yeniden oyna
+          </button>
+          <button type="button" className="text-link min-w-11 justify-center" onClick={onClose}>
+            Kapat
+          </button>
+        </div>
       </div>
     </section>
   );

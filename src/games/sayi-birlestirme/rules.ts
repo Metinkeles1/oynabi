@@ -1,4 +1,5 @@
-import { describeDay, type DayKey } from "../../lib/day.ts";
+import type { DayKey } from "../../lib/day.ts";
+import { difficulty } from "../../lib/level.ts";
 import { createRandom, dailySeed } from "../../lib/random.ts";
 
 export const SIZE = 4;
@@ -11,7 +12,7 @@ export const directions: Direction[] = ["left", "down", "right", "up"];
 
 /** Hafta içi 256, cuma-pazar 512. */
 export function goalFor(day: DayKey): number {
-  return [512, 256, 256, 256, 256, 512, 512][describeDay(day).weekdayIndex];
+  return difficulty(day, [512, 256, 256, 256, 256, 512, 512], [32, 64, 64, 128, 128, 128, 256, 256, 512, 512]);
 }
 
 /** Hareket yönündeki kenardan başlayarak dört sıranın kare numaraları. */

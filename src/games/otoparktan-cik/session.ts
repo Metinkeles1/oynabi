@@ -1,5 +1,6 @@
 import type { DayKey } from "../../lib/day.ts";
 import { DailySession, type GameResult } from "../../lib/session.ts";
+import { starsFor } from "../../lib/stars.ts";
 import { GOAL, createLevel, rangeOf, type Level, type Move } from "./rules.ts";
 
 export type SessionEvent = { type: "move" | "reset"; vehicle?: number };
@@ -73,6 +74,8 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
       score: moves,
       scoreLabel: `Hamle (en az ${fewest})`,
       summary: `otoparktan ${moves} hamlede çıktım${perfect ? ", daha kısası yok" : ` (en az ${fewest})`}`,
+      stars: starsFor(moves, fewest, fewest * 1.5 + 1),
+      goal: `${fewest} hamlede çık`,
     };
   }
 

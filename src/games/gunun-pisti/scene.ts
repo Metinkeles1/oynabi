@@ -3,6 +3,7 @@ import { createEngine } from "@/lib/engine";
 import { playSound, vibrate } from "@/lib/sound";
 import { drawTopCar } from "../cars";
 import { BoardScene, startGame, toNumber, toShape, type Point } from "../kit";
+import { createRandom } from "@/lib/random";
 import { paletteColors } from "../palette";
 import { CAR_LENGTH, HALF_ROAD, formatSeconds, ghostAt, wrapAngle, type Steer } from "./rules";
 import type { Session, SessionEvent } from "./session";
@@ -23,6 +24,7 @@ class RaceScene extends BoardScene {
   private mapBox = { x: 0, y: 0, scale: 1 };
   private view = 0;
   private skids: Point[] = [];
+  private plants: (Point & { size: number; color: number | null })[] = [];
   private finishedAt = -Infinity;
   private engine = createEngine();
   private sides = { left: false, right: false };
@@ -64,9 +66,31 @@ class RaceScene extends BoardScene {
     const [left, top] = [Math.min(...xs), Math.min(...ys)];
     const scale = Math.min((size * 0.27) / (Math.max(...xs) - left), (size * 0.27) / (Math.max(...ys) - top));
     this.mapBox = { x: width * 0.96 - (Math.max(...xs) - left) * scale - left * scale, y: height * 0.04 - top * scale, scale };
+    this.plants = this.plantGarden();
     this.view = this.targetView();
     this.updateHint();
     this.draw();
+  }
+
+  /** Yol kenarındaki ağaçlar ve çiçekler; pistin üstüne gelmez. */
+  private plantGarden() {
+    const { points } = this.session.track;
+    const random = createRandom(points.length);
+    const xs = points.map(({ x }) => x);
+    const ys = points.map(({ y }) => y);
+    const plants: RaceScene["plants"] = [];
+    for (let x = Math.min(...xs) - 18; x < Math.max(...xs) + 18; x += 5) {
+      for (let y = Math.min(...ys) - 18; y < Math.max(...ys) + 18; y += 5) {
+        const spot = { x: x + random() * 4, y: y + random() * 4 };
+        const isTree = random() < 0.45;
+        const size = isTree ? 1.1 + random() * 0.8 : 0.32;
+        const color = isTree ? null : toNumber(paletteColors[[0, 2, 7, 4][Math.floor(random() * 4)]]);
+        if (points.every((point) => Math.hypot(point.x - spot.x, point.y - spot.y) > HALF_ROAD + size + 0.9)) {
+          plants.push({ ...spot, size, color });
+        }
+      }
+    }
+    return plants;
   }
 
   private carTexture(color: string, length: number) {
@@ -112,15 +136,31 @@ class RaceScene extends BoardScene {
     });
     world.clear();
 
-    // Pist, kareli deftere çizilmiştir.
+    // Çimenin üstündeki açık çizgiler hızı gösterir.
+    world.fillStyle(toNumber(this.theme.grass), 1).fillRect(0, 0, width, height);
     const reach = Math.ceil(Math.hypot(width, height) / unit / 4) * 4;
-    world.lineStyle(Math.max(1, unit * 0.06), toNumber(this.theme.blue), 0.2);
+    world.lineStyle(Math.max(1, unit * 0.12), 0xffffff, 0.16);
     for (let k = -reach; k <= reach; k += 4) {
       const [gx, gy] = [Math.floor(car.x / 4) * 4 + k, Math.floor(car.y / 4) * 4 + k];
       for (const [a, b] of [
         [place(gx, car.y - reach), place(gx, car.y + reach)],
         [place(car.x - reach, gy), place(car.x + reach, gy)],
       ]) world.lineBetween(a.x, a.y, b.x, b.y);
+    }
+
+    for (const { x, y, size, color } of this.plants) {
+      const point = place(x, y);
+      const r = size * unit;
+      if (point.x < -r * 2 || point.x > width + r * 2 || point.y < -r * 2 || point.y > height + r * 2) continue;
+      if (color === null) {
+        world.fillStyle(0x10301a, 0.2).fillCircle(point.x + r * 0.2, point.y + r * 0.25, r);
+        world.fillStyle(0x2f9148, 1).fillCircle(point.x, point.y, r);
+        world.fillStyle(0x55b95a, 1).fillCircle(point.x - r * 0.25, point.y - r * 0.25, r * 0.6);
+      } else {
+        world.fillStyle(color, 1);
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) world.fillCircle(point.x + dx * r * 0.7, point.y + dy * r * 0.7, r * 0.6);
+        world.fillStyle(0xffffff, 1).fillCircle(point.x, point.y, r * 0.5);
+      }
     }
 
     const count = track.points.length;

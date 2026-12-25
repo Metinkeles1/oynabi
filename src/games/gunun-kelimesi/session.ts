@@ -1,5 +1,6 @@
 import type { DayKey } from "../../lib/day.ts";
 import { DailySession, type GameResult } from "../../lib/session.ts";
+import { starsFor } from "../../lib/stars.ts";
 import { ALPHABET, LENGTH, TRIES, evaluate, wordFor } from "./rules.ts";
 
 export type SessionEvent = { type: "typed" | "guess" | "incomplete" };
@@ -58,6 +59,8 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
       score: `${count}/${TRIES}`,
       scoreLabel: "Tahmin",
       summary: `kelimeyi ${count}. tahminde buldum`,
+      stars: starsFor(count, 4, 5),
+      goal: "En çok 4 tahminde bul",
       details: this.guesses
         .map((guess) => evaluate(guess, this.answer).map((mark) => squares[mark]).join(""))
         .join("\n"),

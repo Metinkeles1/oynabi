@@ -1,18 +1,19 @@
-import { MarbleIcon } from "./MarbleIcon";
+import { buddies } from "@/lib/buddies";
+import { Buddy } from "./Buddy";
 
-/** Oyun dosyaları inerken tahtada zıplayan bilyeler. Bekleme yapay olarak uzatılmaz. */
+/** Oyun dosyaları inerken tahtada zıplayan arkadaşlar. Bekleme yapay olarak uzatılmaz. */
 export function LoadingMarbles() {
   return (
     <div className="absolute inset-0 grid place-items-center">
       <div className="text-center">
-        <div className="flex justify-center gap-2 pt-6">
-          {[0, 1, 2, 3, 4].map((index) => (
-            <span key={index} className="marble-bounce" style={{ animationDelay: `${index * 90}ms` }}>
-              <MarbleIcon index={index} className="size-9" />
+        <div className="flex justify-center gap-1 pt-6">
+          {buddies.slice(0, 3).map((buddy, index) => (
+            <span key={buddy.id} className="marble-bounce" style={{ animationDelay: `${index * 140}ms` }}>
+              <Buddy buddy={buddy} className="size-16" />
             </span>
           ))}
         </div>
-        <p className="mt-3 text-ink-soft">Bugünün bölümü hazırlanıyor</p>
+        <p className="mt-2 font-bold">Hemen geliyor!</p>
       </div>
     </div>
   );

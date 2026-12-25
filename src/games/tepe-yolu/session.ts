@@ -1,5 +1,6 @@
 import type { DayKey } from "../../lib/day.ts";
 import { DailySession, type GameResult } from "../../lib/session.ts";
+import { starsFor } from "../../lib/stars.ts";
 import {
   SECTIONS, STEP, advance, canHeight, createRoad, startCar, touches,
   type Car, type Pedals, type Road,
@@ -104,6 +105,8 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
       score: `${collected}/${total}`,
       scoreLabel: "Bilye",
       summary: `tepe yolunu ${collected}/${total} bilyeyle bitirdim`,
+      stars: starsFor(total - collected, 0, 4),
+      goal: `${total} bilyenin hepsini topla`,
       rank: total - collected,
     };
   }

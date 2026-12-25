@@ -1,5 +1,6 @@
 import type { DayKey } from "../../lib/day.ts";
 import { DailySession, type GameResult } from "../../lib/session.ts";
+import { starsFor } from "../../lib/stars.ts";
 import {
   directions, goalFor, hasMove, largest, slide, spawn, startBoard, type Board, type Direction, type Slide,
 } from "./rules.ts";
@@ -55,12 +56,15 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
   result(): GameResult | null {
     if (largest(this.board) < this.goal) return null;
     const moves = this.moves.length;
+    const best = Math.round(this.goal * 0.52) + 8;
     return {
       day: this.day,
       title: `${this.goal} tamam`,
       score: moves,
       scoreLabel: "Hamle",
       summary: `${this.goal} sayısına ${moves} hamlede ulaştım`,
+      stars: starsFor(moves, best, best * 1.25),
+      goal: `En çok ${best} hamlede ulaş`,
     };
   }
 

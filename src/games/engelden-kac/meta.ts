@@ -8,6 +8,8 @@ export const engeldenKac = {
   description:
     "Yuvarlanan bilyeyi tek dokunuşla zıplat, masa üstündeki engelleri aş. Her gün herkese aynı yeni parkur. Üyelik yok, ücretsiz.",
   category: "refleks",
+  aim: "Zıpla, engellere çarpma!",
+  levels: 30,
   cover: "/kapaklar/engelden-kac.svg",
   shareImage: "/paylasim/engelden-kac.png",
 } as const satisfies GameMeta;

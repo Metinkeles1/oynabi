@@ -21,7 +21,7 @@ export function VersusBoard<State, Move>({ slug, session, label, load }: Props<S
       message={({ winner, mode, turn, computerTurn }) => {
         if (winner !== null) return "Oyun bitti";
         if (mode === "friend") return turn === 0 ? "Sıra kırmızıda" : "Sıra mavide";
-        return computerTurn ? "Bilgisayar oynuyor" : `Sıra sende (${levelNames[session.level]})`;
+        return computerTurn ? "Bilgisayar oynuyor" : `Sıra sende · rakip ${levelNames[session.level]}`;
       }}
       controls={({ mode, moveCount }) => (
         <>
@@ -44,7 +44,7 @@ export function VersusBoard<State, Move>({ slug, session, label, load }: Props<S
         if (mode === "friend") {
           return { title: winner === 0 ? "Kırmızı kazandı" : "Mavi kazandı", text: "Rövanşa var mısınız?", action };
         }
-        return { title: "Bilgisayar kazandı", text: "Bugün istediğin kadar deneyebilirsin.", action };
+        return { title: "Bilgisayar kazandı", text: "Olsun! Bir daha dene.", action };
       }}
     />
   );

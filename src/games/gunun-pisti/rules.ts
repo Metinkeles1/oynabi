@@ -1,4 +1,5 @@
-import { describeDay, type DayKey } from "../../lib/day.ts";
+import type { DayKey } from "../../lib/day.ts";
+import { difficulty } from "../../lib/level.ts";
 import { createRandom, dailySeed } from "../../lib/random.ts";
 
 /** Uzunluklar metre gibidir, süreler saniyedir. y aşağı doğru artar, yani +açı sağa dönüştür. */
@@ -6,7 +7,6 @@ export const STEP = 1 / 120;
 export const CAR_LENGTH = 2.2;
 export const HALF_ROAD = 3.2;
 const SPACING = 1.5;
-const TOP_SPEED = 19;
 const GRASS_SPEED = 7;
 const TURN_RATE = 2.7;
 /** Pistten bu kadar uzaklaşan araba yola geri konur. */
@@ -16,7 +16,9 @@ const MIN_RADIUS = 9;
 const CELL = 27;
 
 export type Point = { x: number; y: number };
-export type Track = { points: Point[]; angles: number[]; bends: number[]; rival: Run };
+export type Track = { points: Point[]; angles: number[]; bends: number[]; topSpeed: number; rival: Run };
+/** Sürmek için gereken kadarı */
+type Road = Pick<Track, "points" | "angles" | "topSpeed">;
 export type Steer = -1 | 0 | 1;
 /** direction, arabanın gerçekten gittiği yöndür; burun ondan önce döner ve araba hafifçe kayar. */
 export type Car = Point & { heading: number; direction: number; speed: number; at: number; offRoad: boolean };
@@ -34,7 +36,7 @@ export function startCar(track: Pick<Track, "points" | "angles">): Car {
 const pointAt = <T,>(items: T[], index: number) => items[((index % items.length) + items.length) % items.length];
 
 /** Bir adım sürer. Araba yoldan çok uzaklaşıp geri konduysa true döner. */
-export function advance(car: Car, track: Pick<Track, "points" | "angles">, steer: Steer, topSpeed = TOP_SPEED): boolean {
+export function advance(car: Car, track: Road, steer: Steer, topSpeed = track.topSpeed): boolean {
   const limit = (car.offRoad ? GRASS_SPEED : topSpeed) * (steer === 0 ? 1 : 0.86);
   const change = car.speed < limit ? 11 : car.offRoad ? -26 : -9;
   car.speed = change > 0 ? Math.min(limit, car.speed + change * STEP) : Math.max(limit, car.speed + change * STEP);
@@ -69,7 +71,7 @@ export function autopilot(car: Car, track: Pick<Track, "points">): Steer {
 export const record = (car: Car) => [car.x, car.y, wrapAngle(car.heading)].map((value) => Math.round(value * 100));
 
 /** Bilgisayar turu atar; yoldan çıkarsa veya tur çok uzarsa null. */
-export function drive(track: Pick<Track, "points" | "angles">, topSpeed: number): Run | null {
+export function drive(track: Road, topSpeed: number): Run | null {
   const car = startCar(track);
   const path: number[] = [];
   for (let step = 0; step < 90 / STEP; step++) {
@@ -179,7 +181,7 @@ const innerCorners = (loop: Point[]) =>
 
 function layOut(day: DayKey, salt: number): Track | null {
   const random = createRandom(dailySeed(day, salt));
-  const level = [3, 0, 0, 1, 1, 2, 2][describeDay(day).weekdayIndex];
+  const level = difficulty(day, [3, 0, 0, 1, 1, 2, 2], [0, 0, 0, 1, 1, 1, 2, 2, 3, 3]);
   const loop = outline(random, 16 + 2 * Math.ceil(level * 0.67));
   if (!loop || innerCorners(loop) < 2 + level) return null;
   const nudge = () => (random() - 0.5) * CELL * 0.4;
@@ -203,10 +205,11 @@ function layOut(day: DayKey, salt: number): Track | null {
   const first = scores.indexOf(Math.min(...scores));
   points = [...points.slice(first), ...points.slice(0, first)];
   bends = [...bends.slice(first), ...bends.slice(0, first)];
-  const track = { points, bends, angles: points.map((_, i) => headingAt(points, i)) };
+  const topSpeed = difficulty(day, [19, 16, 16, 17, 17, 18, 18], [12, 13, 14, 15, 15.5, 16, 16.5, 17, 18, 19]);
+  const track = { points, bends, topSpeed, angles: points.map((_, i) => headingAt(points, i)) };
   // Tam hızda da yoldan çıkmadan tur atılabilmelidir.
-  if (!drive(track, TOP_SPEED)) return null;
-  const rival = drive(track, TOP_SPEED * 0.86);
+  if (!drive(track, topSpeed)) return null;
+  const rival = drive(track, topSpeed * 0.86);
   return rival && { ...track, rival };
 }
 

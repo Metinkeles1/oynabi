@@ -8,6 +8,8 @@ export const renkSiralama = {
   description:
     "Bilyeleri tüpler arasında taşı, her tüpte tek renk bırak. Her gün herkese aynı yeni bölüm. Üyelik yok, ücretsiz.",
   category: "bulmaca",
+  aim: "Her tüpte tek renk topla!",
+  levels: 30,
   cover: "/kapaklar/renk-siralama.svg",
   shareImage: "/paylasim/renk-siralama.png",
 } as const satisfies GameMeta;

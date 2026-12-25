@@ -8,7 +8,7 @@ export default function Page() {
     <GamePage
       game={game}
       rules={[
-        "Başlamak için dokun. Bilye kendi kendine yuvarlanır.",
+        "Başlamak için dokun. Seçtiğin arkadaş kendi kendine koşar.",
         "Zıplamak için dokun. Bilgisayarda boşluk tuşunu da kullanabilirsin.",
         "Havadayken bir kez daha dokunursan ikinci kez zıplarsın.",
         "Asılı kıskaçların altından zıplamadan geç.",
@@ -17,7 +17,7 @@ export default function Page() {
       ]}
       tips={[
         "Uzun kalemleri tek zıplayışla geçemezsin. İkinci dokunuşu en yükseğe çıkınca yap.",
-        "Bilyeye değil, ekranın sağına bak.",
+        "Arkadaşına değil, ekranın sağına bak.",
         "Cetvel alçak ama uzundur; zıplamaya geç başla.",
         "Aynı parkur bütün gün değişmez. Zor yeri ezberleyebilirsin.",
       ]}

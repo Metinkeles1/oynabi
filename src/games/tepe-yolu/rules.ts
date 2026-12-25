@@ -1,4 +1,5 @@
-import { describeDay, type DayKey } from "../../lib/day.ts";
+import type { DayKey } from "../../lib/day.ts";
+import { difficulty } from "../../lib/level.ts";
 import { createRandom, dailySeed } from "../../lib/random.ts";
 
 /** Uzunluklar metre gibidir, süreler saniyedir. y yukarı doğru artar; +açı burnu kaldırır. */
@@ -127,7 +128,7 @@ export function findCruise(road: Road): number | null {
 
 function layOut(day: DayKey, salt: number): Road {
   const random = createRandom(dailySeed(day, salt));
-  const level = [3, 0, 0, 1, 1, 2, 2][describeDay(day).weekdayIndex];
+  const level = difficulty(day, [3, 0, 0, 1, 1, 2, 2], [-4, -3, -2, -1, 0, 0, 1, 1, 2, 3]);
   const start = 6;
   const length = start + SECTIONS * SECTION_LENGTH;
   const waves = [
