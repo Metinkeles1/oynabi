@@ -39,6 +39,8 @@ type Props<Status, Event> = {
   tall?: boolean;
   /** Konfeti görülsün diye sonuç biraz bekler. */
   resultDelay?: number;
+  /** Yarış gibi yeniden denenen oyunlarda sonuç kutusunda ikinci düğme olur. */
+  replay?: { label: string; run: () => void };
   message: (status: Status) => string;
   controls?: (status: Status) => ReactNode;
   /** Oyun kaybedilince tahtanın üstünde çıkan kutu. */
@@ -46,7 +48,7 @@ type Props<Status, Event> = {
 };
 
 export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
-  const { slug, session, label, drag, tall, resultDelay = 2200, message, controls, notice } = props;
+  const { slug, session, label, drag, tall, resultDelay = 2200, replay, message, controls, notice } = props;
   const parentRef = useRef<HTMLDivElement>(null);
   const [load] = useState(() => props.load);
   const [loading, setLoading] = useState<"waiting" | "ready" | "failed">("waiting");
@@ -106,7 +108,7 @@ export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
             Oyun yüklenemedi. Bağlantını kontrol edip sayfayı yenile.
           </p>
         )}
-        {loading === "ready" && showResult && <ResultPanel onClose={() => setShowResult(false)} />}
+        {loading === "ready" && showResult && <ResultPanel replay={replay} onClose={() => setShowResult(false)} />}
         {loading === "ready" && currentNotice && (
           <section aria-label="Oyun sonu" className="result-panel notice-panel">
             <div className="result-leaf pb-4">

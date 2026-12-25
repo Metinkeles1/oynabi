@@ -12,6 +12,7 @@ const MOODS: Record<CategorySlug, Mood> = {
   kelime: "sakin",
   strateji: "derin",
   refleks: "hareketli",
+  araba: "hareketli",
 };
 
 type Props = { today: DayKey | null; category: CategorySlug };

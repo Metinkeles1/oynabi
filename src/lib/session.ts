@@ -9,6 +9,8 @@ export type GameResult = {
   summary: string;
   /** Paylaşım metninin altına eklenen satırlar. */
   details?: string;
+  /** Aynı gün yeniden oynanınca küçük olan sonuç kalır; yoksa ilk sonuç geçerlidir. */
+  rank?: number;
 };
 
 /** Bir günün oynanışı. Sahne ve sayfadaki düğmeler aynı oturumu dinler. */

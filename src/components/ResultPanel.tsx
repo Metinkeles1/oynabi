@@ -16,7 +16,9 @@ function Countdown() {
 }
 
 /** Bölüm bitince tahtanın üstüne gelen takvim yaprağı. */
-export function ResultPanel({ onClose }: { onClose: () => void }) {
+type Props = { onClose: () => void; replay?: { label: string; run: () => void } };
+
+export function ResultPanel({ onClose, replay }: Props) {
   const { today, streak, result, share, shareNote } = useGameShell();
   if (!result) return null;
 
@@ -43,8 +45,8 @@ export function ResultPanel({ onClose }: { onClose: () => void }) {
         <button type="button" className="button mt-3 w-full" onClick={share}>
           {shareNote || "Sonucu paylaş"}
         </button>
-        <button type="button" className="text-link" onClick={onClose}>
-          Tahtaya dön
+        <button type="button" className="text-link" onClick={replay?.run ?? onClose}>
+          {replay?.label ?? "Tahtaya dön"}
         </button>
       </div>
     </section>

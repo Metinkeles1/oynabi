@@ -6,6 +6,9 @@ type TextOptions = { color?: string; display?: boolean };
 
 export const toNumber = (css: string) => Phaser.Display.Color.HexStringToColor(css).color;
 
+/** Phaser yalnızca x ve y okur ama tipi Vector2 ister. */
+export const toShape = (points: Point[]) => points as Phaser.Math.Vector2[];
+
 /** Bütün sahnelerin ortak işleri: tema, yazı, ekran boyu değişimi, dokunma ve temizlik. */
 export abstract class BoardScene extends Phaser.Scene {
   protected theme!: Theme;
@@ -92,6 +95,58 @@ export abstract class BoardScene extends Phaser.Scene {
     };
     window.addEventListener("keydown", listener);
     this.onCleanUp(() => window.removeEventListener("keydown", listener));
+  }
+
+  /**
+   * İki yönlü oyunlar: ekranın sol ve sağ yarısı ile ok tuşları. Basılı kalan yanlar `sides` içine yazılır,
+   * her yeni basışta `press` çağrılır.
+   */
+  protected listenSides(sides: { left: boolean; right: boolean }, press: () => void) {
+    const held = new Map<number | string, "left" | "right">();
+    const refresh = () => {
+      const values = [...held.values()];
+      sides.left = values.includes("left");
+      sides.right = values.includes("right");
+    };
+    const letGo = (_point: Point, event: PointerEvent) => {
+      held.delete(event.pointerId);
+      refresh();
+    };
+    this.listen("pointerdown", ({ x }, event) => {
+      this.game.canvas.setPointerCapture(event.pointerId);
+      held.set(event.pointerId, x < this.scale.width / 2 ? "left" : "right");
+      refresh();
+      press();
+    });
+    this.listen("pointerup", letGo);
+    this.listen("pointercancel", letGo);
+
+    const keys: Record<string, "left" | "right"> = { ArrowLeft: "left", a: "left", ArrowRight: "right", d: "right" };
+    const nameOf = (event: KeyboardEvent) => (event.key.length === 1 ? event.key.toLowerCase() : event.key);
+    this.listenKeys((event) => {
+      const side = keys[nameOf(event)];
+      if (!side && event.key !== " ") return;
+      event.preventDefault();
+      if (event.repeat) return;
+      if (side) held.set(nameOf(event), side);
+      refresh();
+      press();
+    });
+    const keyUp = (event: KeyboardEvent) => {
+      held.delete(nameOf(event));
+      refresh();
+    };
+    // Pencere arkaya geçince tuşun bırakıldığı duyulmaz.
+    const blur = () => {
+      held.clear();
+      refresh();
+    };
+    window.addEventListener("keyup", keyUp);
+    window.addEventListener("blur", blur);
+    this.onCleanUp(() => {
+      window.removeEventListener("keyup", keyUp);
+      window.removeEventListener("blur", blur);
+    });
   }
 
   protected label(x: number, y: number, text: string, size: number, options: TextOptions = {}) {

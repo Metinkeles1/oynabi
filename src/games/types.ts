@@ -1,4 +1,4 @@
-export type CategorySlug = "bulmaca" | "strateji" | "kelime" | "refleks";
+export type CategorySlug = "bulmaca" | "strateji" | "kelime" | "refleks" | "araba";
 
 export type GameMeta = {
   slug: string;

@@ -1,21 +1,27 @@
 import { blokYerlestirme } from "./blok-yerlestirme/meta";
 import { dokuzTas } from "./dokuz-tas/meta";
 import { engeldenKac } from "./engelden-kac/meta";
+import { gununPisti } from "./gunun-pisti/meta";
 import { gununKelimesi } from "./gunun-kelimesi/meta";
 import { mangala } from "./mangala/meta";
+import { otoparktanCik } from "./otoparktan-cik/meta";
 import { renkSiralama } from "./renk-siralama/meta";
 import { sayiBirlestirme } from "./sayi-birlestirme/meta";
+import { tepeYolu } from "./tepe-yolu/meta";
 import type { CategorySlug, GameMeta } from "./types";
 
 /** Ana sayfa, kategoriler ve site haritası bu listeden oluşur. Takvim yaprağı her gün sıradakini gösterir. */
 export const games: GameMeta[] = [
   renkSiralama,
-  engeldenKac,
+  gununPisti,
   mangala,
+  otoparktanCik,
+  gununKelimesi,
+  tepeYolu,
   blokYerlestirme,
+  engeldenKac,
   dokuzTas,
   sayiBirlestirme,
-  gununKelimesi,
 ];
 
 export const categories: Record<CategorySlug, { name: string; title: string; description: string }> = {
@@ -38,6 +44,11 @@ export const categories: Record<CategorySlug, { name: string; title: string; des
     name: "Refleks",
     title: "Refleks Oyunları",
     description: "Tek dokunuşla oynanan, her gün yeni parkurlu ücretsiz refleks oyunları.",
+  },
+  araba: {
+    name: "Araba",
+    title: "Araba Oyunları",
+    description: "Telefonda indirmeden oynanan ücretsiz araba oyunları: her gün yeni pist, yeni otopark, yeni yol.",
   },
 };
 

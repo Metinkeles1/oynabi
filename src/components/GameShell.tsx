@@ -48,8 +48,12 @@ export function GameShell({ slug, name, category, howToPlay, details, children }
 
   const complete = useCallback(
     (next: GameResult) => {
-      // İlk bitiriş geçerlidir; bölümü tekrar oynamak sonucu değiştirmez.
-      if ((readStored(`${slug}:result`) as GameResult | null)?.day === next.day) return;
+      // İlk bitiriş geçerlidir; yalnızca yarış gibi derecesi olan oyunlarda daha iyisi yazılır.
+      const old = readStored(`${slug}:result`) as GameResult | null;
+      if (old?.day === next.day) {
+        if (next.rank !== undefined && next.rank < (old.rank ?? Infinity)) writeStored(`${slug}:result`, next);
+        return;
+      }
       writeStored(`${slug}:result`, next);
       writeStored(`${slug}:streak`, completeDay(parseStreak(readStored(`${slug}:streak`)), next.day));
       writeStored(`${slug}:history`, addToHistory(parseHistory(readStored(`${slug}:history`)), next.day));
