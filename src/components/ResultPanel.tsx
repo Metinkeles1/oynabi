@@ -8,6 +8,7 @@ import type { Goals } from "@/lib/stars";
 import { Buddy } from "./Buddy";
 import { useGameShell } from "./GameShell";
 import { LevelMap } from "./LevelMap";
+import { MoreGames } from "./MoreGames";
 import { StarRow } from "./Stars";
 
 function Countdown() {
@@ -31,7 +32,7 @@ type Props = {
 
 /** Bölüm bitince açılan ekran: kutlama, bölümler ve sıradaki bölüm. */
 export function ResultPanel({ result, goals, onClose, replay }: Props) {
-  const { streak, buddy, unlocked, levelCount, levels, upcoming, open, replay: replayLevel, share, shareNote } = useGameShell();
+  const { slug, streak, buddy, unlocked, levelCount, levels, upcoming, open, replay: replayLevel, share, shareNote } = useGameShell();
   const level = levelOf(result.day);
   const following = level !== null && level < levelCount ? level + 1 : null;
 
@@ -90,6 +91,12 @@ export function ResultPanel({ result, goals, onClose, replay }: Props) {
           <button type="button" className="button-quiet mt-3 w-full shrink-0" onClick={() => open(levelKey(upcoming))}>
             Bölümlere geç
           </button>
+        )}
+        {following === null && (
+          <section className="mt-3 w-full shrink-0">
+            <h3 className="mb-1 font-bold">Şimdi bunu dene</h3>
+            <MoreGames slug={slug} limit={3} />
+          </section>
         )}
         <div className="flex shrink-0 justify-center gap-6">
           <button type="button" className="text-link" onClick={again}>

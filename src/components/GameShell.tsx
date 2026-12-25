@@ -13,12 +13,14 @@ import { readTotalStars, useStars } from "@/lib/useStars";
 import { useToday } from "@/lib/useToday";
 import { Buddy } from "./Buddy";
 import { LevelMap } from "./LevelMap";
+import { MoreGames } from "./MoreGames";
 import { MusicToggle } from "./MusicToggle";
 import { SoundToggle } from "./SoundToggle";
 import { StarBadge } from "./StarBadge";
 import { StarRow } from "./Stars";
 
 type Shell = {
+  slug: string;
   today: DayKey | null;
   streak: number;
   /** Açık olan bölümün veya günün anahtarı; sayfa yeni açılırken null. */
@@ -154,7 +156,7 @@ export function GameShell({ slug, name, category, aim, levelCount, howToPlay, de
   }
 
   const shell: Shell = {
-    today, streak, playing, round, levelCount, levels, upcoming, buddy, unlocked, open, replay, resultFor, complete, share, shareNote,
+    slug, today, streak, playing, round, levelCount, levels, upcoming, buddy, unlocked, open, replay, resultFor, complete, share, shareNote,
   };
 
   return (
@@ -199,6 +201,10 @@ export function GameShell({ slug, name, category, aim, levelCount, howToPlay, de
           <span className="bubble">{aim}</span>
         </p>
         <ShellContext value={shell}>{children}</ShellContext>
+        <section className="mt-6">
+          <h2 className="mb-2 font-display text-2xl leading-none">Başka oyun oyna</h2>
+          <MoreGames slug={slug} />
+        </section>
       </div>
       <aside className="guide lg:pt-3">{howToPlay}</aside>
       <div className="guide lg:col-span-2">{details}</div>

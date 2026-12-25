@@ -48,6 +48,7 @@ Ana sayfa ve site haritası `meta.ts` bilgilerinden oluşur.
 | 5 | Dokuz Taş | dokuz-tas | 15 Şubat 2027 |
 | 6 | Sayı Birleştirme | sayi-birlestirme | 15 Şubat 2027 |
 | 7 | Günün Kelimesi | gunun-kelimesi | 15 Şubat 2027 |
+| 8 | Tırtıl Kaçışı | tirtil-kacisi | 26 Aralık 2026 |
 
 ## İlk oyun: Renk Sıralama
 

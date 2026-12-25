@@ -182,6 +182,45 @@
     opacity: 0.7;
   }
 
+  /* Yana kayar; kenarda yarım kalan kart devamı olduğunu gösterir. */
+  .more-games {
+    display: grid;
+    grid-auto-columns: 6.25rem;
+    grid-auto-flow: column;
+    gap: 0.625rem;
+    margin-inline: -1rem;
+    overflow-x: auto;
+    padding: 0.25rem 1rem 0.5rem;
+    scroll-padding-inline: 1rem;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+
+  .result-leaf .more-games {
+    grid-auto-columns: minmax(0, 1fr);
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+
+  .more-game {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 1rem;
+    background: var(--paper);
+    box-shadow: 0 4px 0 var(--shadow);
+    font-weight: 700;
+    line-height: 1.1;
+    scroll-snap-align: start;
+    text-align: center;
+  }
+
+  .result-leaf .more-game {
+    background: var(--paper-under);
+    font-size: 0.875rem;
+  }
+
   .bubble {
     position: relative;
     border-radius: 1rem;

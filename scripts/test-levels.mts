@@ -21,6 +21,8 @@ import { solve as solvePark } from "../src/games/otoparktan-cik/rules.ts";
 import { Session as Park } from "../src/games/otoparktan-cik/session.ts";
 import { solve as solveTubes } from "../src/games/renk-siralama/rules.ts";
 import { Session as Tubes } from "../src/games/renk-siralama/session.ts";
+import { findFree } from "../src/games/tirtil-kacisi/rules.ts";
+import { Session as Caterpillars } from "../src/games/tirtil-kacisi/session.ts";
 import { STEP as HILL_STEP, autopilot as hillBot, findCruise } from "../src/games/tepe-yolu/rules.ts";
 import { Session as Hills } from "../src/games/tepe-yolu/session.ts";
 
@@ -103,6 +105,11 @@ const games: Record<string, (key: string) => GameResult | null> = {
     const cruise = findCruise(session.road)!;
     session.start();
     while (session.status.phase === "driving") session.update(HILL_STEP, hillBot(session.car, session.road, cruise));
+    return session.result();
+  },
+  "tirtil-kacisi": (key) => {
+    const session = new Caterpillars(key);
+    while (!session.status.won) session.tap(findFree(session.garden, session.gone)[0]);
     return session.result();
   },
   "sayi-birlestirme": (key) => finishMerge(key)?.result() ?? null,

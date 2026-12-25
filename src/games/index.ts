@@ -8,11 +8,13 @@ import { otoparktanCik } from "./otoparktan-cik/meta";
 import { renkSiralama } from "./renk-siralama/meta";
 import { sayiBirlestirme } from "./sayi-birlestirme/meta";
 import { tepeYolu } from "./tepe-yolu/meta";
+import { tirtilKacisi } from "./tirtil-kacisi/meta";
 import type { CategorySlug, GameMeta } from "./types";
 
 /** Ana sayfa, kategoriler ve site haritası bu listeden oluşur. Takvim yaprağı her gün sıradakini gösterir. */
 export const games: GameMeta[] = [
   renkSiralama,
+  tirtilKacisi,
   gununPisti,
   mangala,
   otoparktanCik,
