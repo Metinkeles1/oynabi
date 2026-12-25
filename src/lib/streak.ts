@@ -15,6 +15,15 @@ export function completeDay(record: StreakRecord | null, today: DayKey): StreakR
   return { count: currentStreak(record, today) + 1, lastDay: today };
 }
 
+/** Bitirilen günler; takvimde işaretlenir. */
+export function parseHistory(value: unknown): DayKey[] {
+  return Array.isArray(value) ? value.filter((day) => typeof day === "string") : [];
+}
+
+export function addToHistory(history: DayKey[], day: DayKey): DayKey[] {
+  return history.includes(day) ? history : [...history, day].slice(-400);
+}
+
 export function parseStreak(value: unknown): StreakRecord | null {
   if (typeof value !== "object" || value === null) return null;
   const { count, lastDay } = value as Partial<StreakRecord>;

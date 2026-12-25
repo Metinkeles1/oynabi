@@ -1,16 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { BoardLoading } from "@/components/BoardLoading";
 
-const Game = dynamic(() => import("@/games/renk-siralama/Game"), {
-  ssr: false,
-  loading: () => (
-    <>
-      <div className="game-board grid place-items-center text-ink-soft">Oyun yükleniyor…</div>
-      <div className="mt-3 min-h-12" />
-    </>
-  ),
-});
+const Game = dynamic(() => import("@/games/renk-siralama/Game"), { ssr: false, loading: BoardLoading });
 
 export function GameLoader() {
   return <Game />;

@@ -3,86 +3,94 @@
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { describeDay, type DayKey } from "@/lib/day";
 import { readStored, useStored, writeStored } from "@/lib/storage";
-import { completeDay, currentStreak, parseStreak } from "@/lib/streak";
+import { addToHistory, completeDay, currentStreak, parseHistory, parseStreak } from "@/lib/streak";
 import { useToday } from "@/lib/useToday";
+import { SoundToggle } from "./SoundToggle";
+
+/** summary, "28 hamlede bitirdim" gibi paylaşılacak kısa cümledir. */
+export type GameResult = { day: DayKey; score: number; scoreLabel: string; summary: string };
+
+type Shell = {
+  today: DayKey | null;
+  streak: number;
+  result: GameResult | null;
+  /** Oyun, günün bölümü bitince çağırır; seri, takvim ve paylaşım buradan yürür. */
+  complete: (result: GameResult) => void;
+  share: () => void;
+  shareNote: string;
+};
+
+const ShellContext = createContext<Shell | null>(null);
+
+export function useGameShell(): Shell {
+  const shell = useContext(ShellContext);
+  if (!shell) throw new Error("useGameShell yalnızca GameShell içinde kullanılır.");
+  return shell;
+}
 
 type Props = {
   slug: string;
   name: string;
-  /** Nasıl oynanır, ipuçları ve sık sorulanlar; sunucuda HTML olarak üretilir. */
-  guide: ReactNode;
+  /** Tahtanın yanında veya altında duran kısa kurallar. */
+  howToPlay: ReactNode;
+  /** İpuçları ve sık sorulanlar. */
+  details: ReactNode;
   children: ReactNode;
 };
 
-/** summary, "24 hamlede bitirdim" gibi paylaşılacak kısa cümledir. */
-type CompleteGame = (day: DayKey, summary: string) => void;
-type Result = { day: DayKey; summary: string };
-
-const CompleteGameContext = createContext<CompleteGame>(() => {});
-
-/** Oyun, günün bölümü bitince bunu çağırır; seri ve paylaşım metni buradan yürür. */
-export const useCompleteGame = () => useContext(CompleteGameContext);
-
-export function GameShell({ slug, name, guide, children }: Props) {
+export function GameShell({ slug, name, howToPlay, details, children }: Props) {
   const today = useToday();
   const streakRecord = parseStreak(useStored(`${slug}:streak`));
-  const result = useStored(`${slug}:result`) as Result | null;
+  const result = useStored(`${slug}:result`) as GameResult | null;
   const streak = today ? currentStreak(streakRecord, today) : 0;
-  const todaysResult = today && result?.day === today ? result : null;
   const [shareNote, setShareNote] = useState("");
 
-  const complete = useCallback<CompleteGame>(
-    (day, summary) => {
+  const complete = useCallback(
+    (next: GameResult) => {
       // İlk bitiriş geçerlidir; bölümü tekrar oynamak sonucu değiştirmez.
-      if ((readStored(`${slug}:result`) as Result | null)?.day === day) return;
-      writeStored(`${slug}:result`, { day, summary });
-      writeStored(`${slug}:streak`, completeDay(parseStreak(readStored(`${slug}:streak`)), day));
+      if ((readStored(`${slug}:result`) as GameResult | null)?.day === next.day) return;
+      writeStored(`${slug}:result`, next);
+      writeStored(`${slug}:streak`, completeDay(parseStreak(readStored(`${slug}:streak`)), next.day));
+      writeStored(`${slug}:history`, addToHistory(parseHistory(readStored(`${slug}:history`)), next.day));
     },
     [slug],
   );
 
   async function share() {
+    if (!result) return;
     const url = window.location.origin + window.location.pathname;
-    let text = `${name}: her gün yeni bölüm.`;
-    if (todaysResult) {
-      const { day, month } = describeDay(todaysResult.day);
-      text = `${name}, ${day} ${month}: ${todaysResult.summary}. Serim ${streak} gün.`;
-    }
+    const { day, month } = describeDay(result.day);
+    const text = `${name}, ${day} ${month}: ${result.summary}. Serim ${streak} gün.`;
     try {
       if (navigator.share) {
         await navigator.share({ title: name, text, url });
       } else {
         await navigator.clipboard.writeText(`${text}\n${url}`);
-        setShareNote("Kopyalandı.");
+        setShareNote("Kopyalandı");
       }
     } catch (error) {
       // Paylaşım penceresini kapatmak hata sayılmaz.
       if (error instanceof DOMException && error.name === "AbortError") return;
-      setShareNote("Paylaşılamadı. Adresi tarayıcıdan kopyalayabilirsin.");
+      setShareNote("Paylaşılamadı");
     }
   }
 
   return (
-    <article className="mx-auto w-full max-w-xl px-4 pb-10">
-      <header className="flex items-end justify-between gap-4 pb-3">
-        <h1 className="font-display text-4xl leading-none">{name}</h1>
-        <p className="shrink-0 text-ink-soft">
-          Seri: <strong className="text-ink">{streak} gün</strong>
-        </p>
-      </header>
-
-      <CompleteGameContext value={complete}>{children}</CompleteGameContext>
-
-      <div className="mt-3 flex min-h-12 items-center gap-4">
-        <button type="button" onClick={share} className="button shrink-0">
-          {todaysResult ? "Sonucu paylaş" : "Oyunu paylaş"}
-        </button>
-        <p role="status" className="text-ink-soft">
-          {shareNote || (todaysResult && "Yeni bölüm gece 00:00’da.")}
-        </p>
+    <article className="mx-auto grid w-full max-w-5xl gap-x-10 px-4 pb-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div>
+        <header className="flex items-center justify-between gap-3 pb-2">
+          <h1 className="font-display text-4xl leading-none sm:text-5xl">{name}</h1>
+          <div className="flex shrink-0 items-center gap-1">
+            <p className="text-ink-soft">
+              Seri: <strong className="text-ink">{streak} gün</strong>
+            </p>
+            <SoundToggle />
+          </div>
+        </header>
+        <ShellContext value={{ today, streak, result, complete, share, shareNote }}>{children}</ShellContext>
       </div>
-
-      <div className="guide">{guide}</div>
+      <aside className="guide lg:pt-3">{howToPlay}</aside>
+      <div className="guide lg:col-span-2">{details}</div>
     </article>
   );
 }

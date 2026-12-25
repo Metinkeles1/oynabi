@@ -23,7 +23,7 @@ export default async function Page({ params }: Props) {
   const { title, description } = categories[slug];
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-12 pt-3">
+    <div className="mx-auto w-full max-w-5xl px-4 pb-12 pt-3 lg:pt-6">
       <h1 className="font-display text-4xl">{title}</h1>
       <p className="mb-6 mt-1 text-ink-soft">{description}</p>
       <GameList games={games.filter((game) => game.category === slug)} />

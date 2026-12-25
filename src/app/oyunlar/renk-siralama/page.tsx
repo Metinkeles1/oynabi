@@ -5,7 +5,7 @@ import { renkSiralama as game } from "@/games/renk-siralama/meta";
 import { pageMetadata } from "@/lib/metadata";
 import { site } from "@/lib/site";
 import { GameLoader } from "./GameLoader";
-import { Guide } from "./Guide";
+import { Details, HowToPlay } from "./Guide";
 
 export const metadata = pageMetadata({
   title: `${game.name}: Günlük Bilye Bulmacası`,
@@ -31,7 +31,7 @@ export default function Page() {
           isAccessibleForFree: true,
         }}
       />
-      <GameShell slug={game.slug} name={game.name} guide={<Guide />}>
+      <GameShell slug={game.slug} name={game.name} howToPlay={<HowToPlay />} details={<Details />}>
         <GameLoader />
       </GameShell>
     </>

@@ -31,6 +31,22 @@ export function dayNumber(key: DayKey): number {
   return Date.parse(`${key}T00:00:00Z`) / DAY_MS;
 }
 
+export function dayFromNumber(number: number): DayKey {
+  return new Date(number * DAY_MS).toISOString().slice(0, 10);
+}
+
+/** Günün içinde olduğu hafta, pazartesiden pazara. */
+export function weekOf(key: DayKey): DayKey[] {
+  const number = dayNumber(key);
+  const sinceMonday = (describeDay(key).weekdayIndex + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) => dayFromNumber(number - sinceMonday + i));
+}
+
+/** Türkiye saati bütün yıl UTC+3'tür. */
+export function msUntilNextDay(now: Date = new Date()): number {
+  return (dayNumber(dayKey(now)) + 1) * DAY_MS - 3 * 3_600_000 - now.getTime();
+}
+
 export function describeDay(key: DayKey) {
   const date = new Date(`${key}T00:00:00Z`);
   const weekday = date.getUTCDay();
