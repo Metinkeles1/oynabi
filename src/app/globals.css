@@ -279,6 +279,61 @@
     animation: leaf-drop 240ms ease-out;
   }
 
+  .result-dialog {
+    margin: auto;
+    width: min(100% - 1rem, 26rem);
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+    background: none;
+    color: var(--ink);
+    outline: none;
+  }
+
+  .result-dialog::backdrop {
+    background: color-mix(in srgb, var(--ground) 72%, transparent);
+    animation: fade-in 200ms ease-out;
+  }
+
+  .result-dialog .result-leaf {
+    display: flex;
+    width: 100%;
+    max-height: calc(100svh - 1rem);
+    flex-direction: column;
+    align-items: center;
+    overflow-y: auto;
+  }
+
+  /* Bölümler kendi içinde kayar; "Sonraki bölüm" hep ekranda kalır. */
+  .result-dialog .level-map {
+    width: 100%;
+    min-height: 7.5rem;
+    max-height: 17rem;
+    flex: 0 1 auto;
+    margin: 0.5rem 0 0;
+    overflow-y: auto;
+    padding: 0.5rem;
+    background: var(--ground);
+    box-shadow: none;
+  }
+
+  .result-dialog .level-map ol {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .level[data-next] {
+    background: var(--go);
+    box-shadow: 0 4px 0 var(--go-low);
+    color: var(--on-blue);
+    animation: level-next 700ms ease-in-out infinite alternate;
+  }
+
+  @keyframes level-next {
+    to {
+      transform: scale(1.08);
+    }
+  }
+
   .marble-bounce {
     animation: marble-bounce 700ms ease-in-out infinite alternate;
   }

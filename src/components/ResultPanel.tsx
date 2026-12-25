@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { msUntilNextDay } from "@/lib/day";
 import { levelKey, levelOf } from "@/lib/level";
 import type { GameResult } from "@/lib/session";
 import { Buddy } from "./Buddy";
 import { useGameShell } from "./GameShell";
+import { LevelMap } from "./LevelMap";
 import { StarRow } from "./Stars";
 
 function Countdown() {
@@ -26,14 +27,25 @@ type Props = {
   replay?: () => void;
 };
 
-/** Bölüm bitince tahtanın üstüne gelen kutlama. */
+/** Bölüm bitince açılan ekran: kutlama, bölümler ve sıradaki bölüm. */
 export function ResultPanel({ result, onClose, replay }: Props) {
-  const { streak, buddy, unlocked, levelCount, open, replay: replayLevel, share, shareNote } = useGameShell();
+  const { streak, buddy, unlocked, levelCount, levels, upcoming, open, replay: replayLevel, share, shareNote } = useGameShell();
   const level = levelOf(result.day);
   const following = level !== null && level < levelCount ? level + 1 : null;
 
+  const again = replay ?? replayLevel;
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  // Odak düğmeye değil pencereye gider; oyunda basılı kalan tuş yanlışlıkla bölüm geçirmez.
+  useEffect(() => {
+    const dialog = dialogRef.current!;
+    if (!dialog.open) dialog.showModal();
+    dialog.focus();
+    dialog.querySelector("[data-next]")?.scrollIntoView({ block: "center" });
+  }, []);
+
   return (
-    <section aria-label="Sonuç" className="result-panel">
+    <dialog ref={dialogRef} tabIndex={-1} aria-label="Sonuç" className="result-dialog" onClose={onClose}>
       <div className="result-leaf">
         <StarRow stars={result.stars} className="size-12" pop />
         <div className="mt-1 flex items-center justify-center gap-3">
@@ -53,15 +65,29 @@ export function ResultPanel({ result, onClose, replay }: Props) {
             Seri: <strong className="text-ink">{streak} gün</strong> · Yenisi <Countdown />
           </p>
         )}
+        {level !== null && (
+          <LevelMap
+            levels={levels}
+            count={levelCount}
+            current={level}
+            next={following}
+            onPick={(picked) => (picked === level ? again() : open(levelKey(picked)))}
+          />
+        )}
         <button
           type="button"
-          className="button mt-3 w-full"
+          className="button mt-3 w-full shrink-0"
           onClick={() => (level === null ? share() : following ? open(levelKey(following)) : onClose())}
         >
           {level === null ? shareNote || "Sonucu paylaş" : following ? "Sonraki bölüm" : "Bütün bölümler bitti!"}
         </button>
-        <div className="flex justify-center gap-6">
-          <button type="button" className="text-link" onClick={replay ?? replayLevel}>
+        {level === null && (
+          <button type="button" className="button-quiet mt-3 w-full shrink-0" onClick={() => open(levelKey(upcoming))}>
+            Bölümlere geç
+          </button>
+        )}
+        <div className="flex shrink-0 justify-center gap-6">
+          <button type="button" className="text-link" onClick={again}>
             Yeniden oyna
           </button>
           <button type="button" className="text-link min-w-11 justify-center" onClick={onClose}>
@@ -69,6 +95,6 @@ export function ResultPanel({ result, onClose, replay }: Props) {
           </button>
         </div>
       </div>
-    </section>
+    </dialog>
   );
 }

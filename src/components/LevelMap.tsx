@@ -1,10 +1,10 @@
 import { openLevels } from "@/lib/stars";
 import { StarRow } from "./Stars";
 
-type Props = { levels: number[]; count: number; current: number | null; onPick: (level: number) => void };
+type Props = { levels: number[]; count: number; current: number | null; next?: number | null; onPick: (level: number) => void };
 
 /** Bölüm seçme ekranı: yıldızlar, sıradaki ve kilitli bölümler. */
-export function LevelMap({ levels, count, current, onPick }: Props) {
+export function LevelMap({ levels, count, current, next, onPick }: Props) {
   const open = openLevels(levels, count);
   return (
     <section aria-label="Bölümler" className="level-map">
@@ -18,6 +18,7 @@ export function LevelMap({ levels, count, current, onPick }: Props) {
                 type="button"
                 className="level"
                 data-done={stars > 0 || undefined}
+                data-next={level === next || undefined}
                 aria-current={level === current ? "step" : undefined}
                 aria-label={locked ? `Bölüm ${level}, kilitli` : `Bölüm ${level}, ${stars} yıldız`}
                 disabled={locked}

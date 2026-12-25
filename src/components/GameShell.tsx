@@ -26,6 +26,10 @@ type Shell = {
   /** Aynı bölüm baştan istenince değişir. */
   round: number;
   levelCount: number;
+  /** Bölüm bölüm kazanılan yıldızlar */
+  levels: number[];
+  /** Sıradaki bölüm */
+  upcoming: number;
   buddy: BuddyData;
   /** Son sonuçla açılan arkadaş */
   unlocked: BuddyData | null;
@@ -73,6 +77,7 @@ export function GameShell({ slug, name, category, aim, levelCount, howToPlay, de
   const [playing, setPlaying] = useState<DayKey | null>(null);
   const [round, setRound] = useState(0);
   const [mapOpen, setMapOpen] = useState(false);
+  const [finishedKey, setFinishedKey] = useState<DayKey | null>(null);
   const [unlocked, setUnlocked] = useState<BuddyData | null>(null);
   const [shareNote, setShareNote] = useState("");
   const level = playing ? levelOf(playing) : null;
@@ -85,8 +90,11 @@ export function GameShell({ slug, name, category, aim, levelCount, howToPlay, de
   }, [slug, levelCount]);
 
   function open(key: DayKey) {
-    setPlaying(key);
     setMapOpen(false);
+    // Biten bölüm haritadan yeniden seçilirse baştan başlar.
+    if (key === playing && key === finishedKey && levelOf(key) !== null) return replay();
+    setPlaying(key);
+    setFinishedKey(null);
     setUnlocked(null);
     setShareNote("");
   }
@@ -95,6 +103,7 @@ export function GameShell({ slug, name, category, aim, levelCount, howToPlay, de
     if (!playing) return;
     writeStored(`${slug}:${level === null ? "progress" : "level"}`, null);
     setUnlocked(null);
+    setFinishedKey(null);
     setRound((value) => value + 1);
   }
 
@@ -116,6 +125,7 @@ export function GameShell({ slug, name, category, aim, levelCount, howToPlay, de
           writeStored(`${slug}:history`, addToHistory(parseHistory(readStored(`${slug}:history`)), next.day));
         }
       }
+      setFinishedKey(next.day);
       setUnlocked(unlockedBetween(before, readTotalStars()));
     },
     [slug],
@@ -144,7 +154,7 @@ export function GameShell({ slug, name, category, aim, levelCount, howToPlay, de
   }
 
   const shell: Shell = {
-    today, streak, playing, round, levelCount, buddy, unlocked, open, replay, resultFor, complete, share, shareNote,
+    today, streak, playing, round, levelCount, levels, upcoming, buddy, unlocked, open, replay, resultFor, complete, share, shareNote,
   };
 
   return (

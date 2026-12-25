@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { DayKey } from "@/lib/day";
-import { levelOf, progressKey } from "@/lib/level";
+import { levelKey, levelOf, progressKey } from "@/lib/level";
 import type { DailySession } from "@/lib/session";
 import { writeStored } from "@/lib/storage";
 import { BoardLoading, LoadingMarbles } from "./BoardLoading";
@@ -55,9 +55,10 @@ export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
   const [loading, setLoading] = useState<"waiting" | "ready" | "failed">("waiting");
   const [showResult, setShowResult] = useState(() => session.result() !== null);
   const status = useSyncExternalStore(session.subscribe, session.getStatus);
-  const { complete, resultFor } = useGameShell();
+  const { complete, resultFor, open, levelCount } = useGameShell();
   const result = resultFor(session.result());
   const finished = result !== null;
+  const level = levelOf(session.day);
   const currentNotice = notice?.(status);
 
   // Phaser ayrı iner ve ayrı bir görevde açılır; sayfa bu sırada dokunmaya cevap verir.
@@ -125,6 +126,11 @@ export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
           </section>
         )}
       </div>
+      {finished && !showResult && level !== null && level < levelCount && (
+        <button type="button" className="button mt-3 w-full" onClick={() => open(levelKey(level + 1))}>
+          Sonraki bölüm
+        </button>
+      )}
       <div className="mt-3 flex min-h-12 flex-wrap items-center gap-2">
         {finished && (
           <button type="button" className="button-quiet" onClick={() => setShowResult(true)} disabled={showResult}>
