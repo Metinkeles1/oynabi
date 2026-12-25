@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Garage } from "@/components/Garage";
 import { Playing, SessionBoard } from "@/components/SessionBoard";
 import type { DayKey } from "@/lib/day";
 import { progressKey } from "@/lib/level";
@@ -11,7 +12,12 @@ import { Session } from "./session";
 const SLUG = "gunun-pisti";
 
 export default function Game() {
-  return <Playing>{(day) => <Board day={day} />}</Playing>;
+  return (
+    <>
+      <Playing>{(day) => <Board day={day} />}</Playing>
+      <Garage />
+    </>
+  );
 }
 
 function Board({ day }: { day: DayKey }) {

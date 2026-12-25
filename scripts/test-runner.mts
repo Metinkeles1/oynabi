@@ -1,46 +1,54 @@
 import assert from "node:assert/strict";
-import { dayFromNumber, dayNumber } from "../src/lib/day.ts";
-import { STEP, createCourse, solve } from "../src/games/engelden-kac/rules.ts";
+import { STEP, createChunk } from "../src/games/engelden-kac/rules.ts";
 import { Session } from "../src/games/engelden-kac/session.ts";
+import { playRunner } from "./score-bots.mts";
 
-/** Oturumu, verilen adımlarda dokunarak oynatır. */
-function play(session: Session, taps: number[]) {
-  const wanted = new Set(taps);
-  session.tap();
-  for (let step = 0; session.status.phase === "running"; step++) {
-    if (wanted.has(step)) session.tap();
-    session.update(STEP);
-  }
-}
-
-const start = dayNumber("2026-12-25");
+const DAY = "2026-12-28";
 let slowest = 0;
-let fewest = Infinity;
-for (let i = 0; i < 731; i++) {
-  const day = dayFromNumber(start + i);
-  const startedAt = performance.now();
-  const course = createCourse(day);
-  slowest = Math.max(slowest, performance.now() - startedAt);
-  fewest = Math.min(fewest, course.obstacles.length);
-  assert.deepEqual(createCourse(day), course);
-  if (i % 10 === 0) {
-    const session = new Session(day);
-    play(session, solve(course)!);
-    assert.equal(session.status.phase, "finished", day);
-    assert.equal(session.status.attempt, 1, day);
+let chunks = 0;
+for (let seed = 0; seed < 60; seed++) {
+  for (let index = 0, from = 0; index < 25; index++, chunks++) {
+    const startedAt = performance.now();
+    const chunk = createChunk(seed, index, from);
+    slowest = Math.max(slowest, performance.now() - startedAt);
+    if (index === 5) assert.deepEqual(createChunk(seed, index, from), chunk);
+    assert.ok(chunk.obstacles.length >= 2);
+    from = chunk.to;
   }
 }
 
-// Hiç dokunmayan oyuncu çarpar ve sonraki denemeye geçer.
-const idle = new Session("2026-12-28");
-play(idle, []);
-assert.equal(idle.status.phase, "crashed");
-assert.equal(idle.status.attempt, 2);
-assert.equal(idle.result(), null);
+// Parçalar art arda da geçilebilir olmalı.
+const scores: number[] = [];
+const seen = new Set<string>();
+for (let seed = 100; seed < 125; seed++) {
+  const session = new Session(DAY, seed);
+  session.subscribe(({ type }) => seen.add(type));
+  playRunner(session, 900);
+  assert.equal(session.status.phase, "running", `${seed}: ${session.runner.x.toFixed(0)} metrede çarptı`);
+  scores.push(session.score);
+}
+for (const type of ["jump", "land", "coin", "close"]) assert.ok(seen.has(type), `${type} olmadı`);
 
-// Bayraktan devam ve bozuk kayıt
-const resumed = new Session("2026-12-28", { day: "2026-12-28", attempt: 5, section: 2 });
-assert.equal(resumed.runner.x, resumed.course.checkpoints[2]);
-assert.equal(new Session("2026-12-28", { day: "2026-12-28", attempt: 2, section: 99 }).status.section, 3);
-assert.equal(new Session("2026-12-29", { day: "2026-12-28", attempt: 5, section: 2 }).status.attempt, 1);
-console.log(`Engelden Kaç: 731 parkur geçildi, en az ${fewest} engel, en yavaş üretim ${slowest.toFixed(0)} ms.`);
+// Hiç dokunmayan oyuncu ilk engelde çarpar; kalkan bir çarpmayı karşılar.
+const idle = (shield: boolean) => {
+  const session = new Session(DAY, 1);
+  session.shield = shield;
+  let smashed = 0;
+  session.subscribe(({ type }) => (smashed += type === "smash" ? 1 : 0));
+  session.tap();
+  while (session.status.phase === "running") session.update(STEP);
+  return { session, smashed };
+};
+const powered = new Session(DAY, 2);
+powered.powers = [{ kind: "magnet", x: 2, y: 0.5 }, { kind: "shield", x: 4, y: 0.5 }];
+playRunner(powered, 6);
+assert.ok(powered.magnet > 0 && powered.shield, "güçler alınır");
+
+const plain = idle(false);
+const saved = idle(true);
+assert.deepEqual([plain.smashed, saved.smashed], [0, 1]);
+assert.ok(saved.session.runner.x > plain.session.runner.x);
+assert.equal(plain.session.result()!.points, plain.session.score);
+plain.session.restart();
+assert.deepEqual([plain.session.score, plain.session.result(), plain.session.status.phase], [0, null, "ready"]);
+console.log(`Engelden Kaç: ${chunks} yol parçası geçildi, 900 metrede skor ${Math.min(...scores)}-${Math.max(...scores)}, en yavaş parça ${slowest.toFixed(0)} ms.`);

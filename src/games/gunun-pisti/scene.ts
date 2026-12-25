@@ -2,14 +2,17 @@ import type * as Phaser from "phaser";
 import { createEngine } from "@/lib/engine";
 import { playSound, vibrate } from "@/lib/sound";
 import { drawTopCar } from "../cars";
-import { BoardScene, startGame, toNumber, toShape, type Point } from "../kit";
+import { subscribe } from "@/lib/storage";
+import { readVehicle } from "@/lib/useStars";
+import type { Vehicle } from "@/lib/vehicles";
+import { BoardScene, drawShapes, startGame, toNumber, toShape, type Point } from "../kit";
 import { createRandom } from "@/lib/random";
 import { paletteColors } from "../palette";
 import { CAR_LENGTH, HALF_ROAD, formatSeconds, ghostAt, wrapAngle, type Steer } from "./rules";
 import type { Session, SessionEvent } from "./session";
 
-const VIEW_WIDTH = 17;
-const VIEW_HEIGHT = 19;
+const VIEW_WIDTH = 14;
+const VIEW_HEIGHT = 17;
 const KERB = 0.55;
 const RESTART_WAIT_MS = 700;
 
@@ -17,6 +20,8 @@ class RaceScene extends BoardScene {
   private unit = 0;
   private world!: Phaser.GameObjects.Graphics;
   private map!: Phaser.GameObjects.Graphics;
+  private vehicle!: Vehicle;
+  private smokeIn = 0;
   private car!: Phaser.GameObjects.Image;
   private ghost!: Phaser.GameObjects.Image;
   private clock!: Phaser.GameObjects.Text;
@@ -38,6 +43,7 @@ class RaceScene extends BoardScene {
   protected start() {
     this.onCleanUp(this.session.subscribe(this.handleSession));
     this.onCleanUp(() => this.engine.close());
+    this.onCleanUp(subscribe(() => readVehicle().id !== this.vehicle.id && this.rebuild()));
     this.listenSides(this.sides, () => {
       const { phase } = this.session.status;
       // Bitiş anındaki direksiyon dokunuşu yeni tur başlatmasın.
@@ -52,7 +58,14 @@ class RaceScene extends BoardScene {
     this.world = this.add.graphics();
     const length = CAR_LENGTH * this.unit;
     this.ghost = this.add.image(0, 0, this.carTexture(paletteColors[1], length)).setDepth(1).setAlpha(0.55);
-    this.car = this.add.image(0, 0, this.carTexture(paletteColors[0], length)).setDepth(2);
+    this.vehicle = readVehicle();
+    const part = length / 2.2;
+    const key = this.texture(`race-${this.vehicle.id}-${Math.round(length)}`, part * 3.2, part * 1.5, (ctx) => {
+      ctx.scale(part, part);
+      ctx.translate(1.6, 0.75);
+      drawShapes(ctx, this.vehicle.top);
+    });
+    this.car = this.add.image(0, 0, key).setDepth(2);
     this.map = this.add.graphics().setDepth(3);
     const size = Math.min(width, height);
     this.clock = this.label(width * 0.04, height * 0.03, "", size * 0.1).setOrigin(0, 0).setDepth(4);
@@ -116,6 +129,12 @@ class RaceScene extends BoardScene {
     this.view += wrapAngle(this.targetView() - this.view) * Math.min(1, (delta / 1000) * 6);
     this.engine.set(car.speed / 19, car.offRoad ? 0.8 : Math.max(0, slip - 0.15) * 3);
     this.draw();
+    this.smokeIn -= delta;
+    if (this.smokeIn > 0 || car.speed < 6 || (slip < 0.2 && !car.offRoad)) return;
+    this.smokeIn = 45;
+    const back = this.car.rotation;
+    const [x, y] = [this.car.x - Math.cos(back) * this.unit, this.car.y - Math.sin(back) * this.unit];
+    this.burst(x, y, car.offRoad ? ["#6fbf4f", "#a07040"] : ["#ffffff", this.vehicle.smoke], 2, this.unit * 0.2, { up: -this.unit * 1.5, depth: 1.5 });
   }
 
   /** Yol hep yukarı akar. Hareket azaltma açıksa görüntü dönmez, kuzey hep yukarıdadır. */

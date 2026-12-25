@@ -1,6 +1,4 @@
-import type { DayKey } from "../../lib/day.ts";
-import { difficulty } from "../../lib/level.ts";
-import { createRandom, dailySeed } from "../../lib/random.ts";
+import { createRandom } from "../../lib/random.ts";
 
 export const SIZE = 8;
 export const HAND = 3;
@@ -33,25 +31,12 @@ export type State = {
   hand: readonly (number | null)[];
   /** Kaçıncı üçlü elde. */
   round: number;
-  lines: number;
+  score: number;
+  /** Art arda çizgi temizleyen parça sayısı. */
+  combo: number;
 };
 export type Placement = { slot: number; cell: number };
-export type Placed = { state: State; filled: number[]; cleared: number[]; lines: number; color: number };
-/** seed, günün bütün parçalarını belirler. */
-export type Puzzle = { seed: number; goal: number };
-
-export function goalFor(day: DayKey): number {
-  return difficulty(day, [15, 8, 8, 10, 10, 12, 12], [2, 3, 4, 5, 6, 7, 8, 10, 12, 15]);
-}
-
-function drawHand(seed: number, round: number): number[] {
-  const random = createRandom(seed + round * 7919);
-  return Array.from({ length: HAND }, () => Math.floor(random() * shapes.length));
-}
-
-export function startState(puzzle: Puzzle): State {
-  return { board: new Array(SIZE * SIZE).fill(0), hand: drawHand(puzzle.seed, 0), round: 0, lines: 0 };
-}
+export type Placed = { state: State; filled: number[]; cleared: number[]; lines: number; gained: number; color: number };
 
 /** cell, parçanın sol üst köşesinin geldiği karedir. */
 export function cellsFor(shape: Shape, cell: number): number[] | null {
@@ -70,24 +55,54 @@ const LINES = Array.from({ length: SIZE }, (_, i) => [
   Array.from({ length: SIZE }, (_, j) => j * SIZE + i),
 ]).flat();
 
-export function place(puzzle: Puzzle, state: State, { slot, cell }: Placement): Placed | null {
+/** Parçayı koyar ve dolan çizgileri siler. */
+function drop(board: State["board"], shape: Shape, cell: number) {
+  const filled = cellsFor(shape, cell)!;
+  const next = [...board];
+  for (const target of filled) next[target] = shape.color + 1;
+  const full = LINES.filter((line) => line.every((target) => next[target] !== 0));
+  const cleared = [...new Set(full.flat())];
+  for (const target of cleared) next[target] = 0;
+  return { board: next, filled, cleared, lines: full.length };
+}
+
+/** Parçaların hepsi, bir sırayla tahtaya sığıyor mu? */
+function fitsAll(board: State["board"], pieces: number[]): boolean {
+  return pieces.length === 0 || pieces.some((piece, i) => {
+    const rest = pieces.filter((_, other) => other !== i);
+    return board.some((_, cell) => fits(board, shapes[piece], cell) && fitsAll(drop(board, shapes[piece], cell).board, rest));
+  });
+}
+
+/** Yeni üçlü. Tahtaya sığan bir üçlü aranır; oyun şanssız parçayla değil, dolan tahtayla biter. */
+function drawHand(seed: number, round: number, board: State["board"]): number[] {
+  const random = createRandom(seed + round * 7919);
+  const draw = () => Array.from({ length: HAND }, () => Math.floor(random() * shapes.length));
+  const free = board.filter((value) => value === 0).length;
+  let hand = draw();
+  // Çok dolu tahtada arama uzar ve zaten oyunun sonudur.
+  for (let tries = 0; tries < 10 && free > 14 && !fitsAll(board, hand); tries++) hand = draw();
+  return hand;
+}
+
+export function startState(seed: number): State {
+  const board = new Array<number>(SIZE * SIZE).fill(0);
+  return { board, hand: drawHand(seed, 0, board), round: 0, score: 0, combo: 0 };
+}
+
+/** Her kare 1 puan. Çizgiler birlikte silinince ve art arda gelince değeri katlanır. */
+export function place(seed: number, state: State, { slot, cell }: Placement): Placed | null {
   const piece = state.hand[slot];
   if (piece === null || piece === undefined || !fits(state.board, shapes[piece], cell)) return null;
-  const filled = cellsFor(shapes[piece], cell)!;
-  const board = [...state.board];
-  for (const target of filled) board[target] = shapes[piece].color + 1;
-  const full = LINES.filter((line) => line.every((target) => board[target] !== 0));
-  const cleared = [...new Set(full.flat())];
-  for (const target of cleared) board[target] = 0;
-
+  const { board, filled, cleared, lines } = drop(state.board, shapes[piece], cell);
+  const combo = lines > 0 ? state.combo + 1 : 0;
+  const gained = filled.length + 10 * lines * lines * Math.max(1, combo);
   let hand: State["hand"] = state.hand.map((old, i) => (i === slot ? null : old));
   let round = state.round;
-  if (hand.every((old) => old === null)) hand = drawHand(puzzle.seed, ++round);
+  if (hand.every((old) => old === null)) hand = drawHand(seed, ++round, board);
   return {
-    state: { board, hand, round, lines: state.lines + full.length },
-    filled,
-    cleared,
-    lines: full.length,
+    state: { board, hand, round, score: state.score + gained, combo },
+    filled, cleared, lines, gained,
     color: shapes[piece].color,
   };
 }
@@ -98,43 +113,4 @@ export function placements(state: State): Placement[] {
       ? []
       : state.board.flatMap((_, cell) => (fits(state.board, shapes[piece], cell) ? [{ slot, cell }] : [])),
   );
-}
-
-/** Küçük olan iyidir: dolu kare sayısı ve dolu-boş sınırlarının uzunluğu. */
-function roughness(board: State["board"]): number {
-  let total = 0;
-  for (let i = 0; i < board.length; i++) {
-    const x = i % SIZE;
-    if (board[i] !== 0) total += 1;
-    if (x < SIZE - 1 && (board[i] === 0) !== (board[i + 1] === 0)) total += 1;
-    if (i < SIZE * (SIZE - 1) && (board[i] === 0) !== (board[i + SIZE] === 0)) total += 1;
-  }
-  return total;
-}
-
-/** Her adımda en düzgün tahtayı seçen basit oyuncu; hedefe ulaşırsa hamleleri verir. */
-export function solve(puzzle: Puzzle): Placement[] | null {
-  let state = startState(puzzle);
-  const path: Placement[] = [];
-  while (state.lines < puzzle.goal) {
-    let best: { score: number; placement: Placement; state: State } | null = null;
-    for (const placement of placements(state)) {
-      const placed = place(puzzle, state, placement)!;
-      const score = roughness(placed.state.board) - placed.lines * 4;
-      if (!best || score < best.score) best = { score, placement, state: placed.state };
-    }
-    if (!best) return null;
-    path.push(best.placement);
-    state = best.state;
-  }
-  return path;
-}
-
-/** Günün parçaları. Hedefine ulaşılamayan diziler atlanır. */
-export function createPuzzle(day: DayKey): Puzzle {
-  const goal = goalFor(day);
-  for (let salt = 2000; ; salt++) {
-    const puzzle = { seed: dailySeed(day, salt), goal };
-    if (solve(puzzle)) return puzzle;
-  }
 }

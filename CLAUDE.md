@@ -60,6 +60,13 @@ Ana sayfa ve site haritası `meta.ts` bilgilerinden oluşur.
 - Her renge ayrı sembol (renk körleri için).
 - Bilye tüpe düşünce hafifçe zıplar. Bölüm bitince kutlama olur.
 
+## Skor oyunları ve garaj
+
+- Engelden Kaç, Sayı Birleştirme ve Blok Yerleştirme'de bölüm yoktur: oyun sonsuzdur, rekor tutulur.
+- `meta.ts` içinde `levels: 0` ve `milestones` bulunur. Aşılan her skor hedefi 3 yıldız verir. Ortak kod: `src/lib/score.ts`.
+- Tepe Yolu ve Günün Pisti ortak garajı kullanır: `src/lib/vehicles.ts`. Araçlar yıldızla açılır, hızları aynıdır.
+- Vuruş, kazanç ve bitiş anlarında `kit.ts` içindeki `burst`, `floatText` ve `confetti` kullanılır.
+
 ## Görsel stil (onay bekliyor)
 
 - Ana fikir: günün oyunu yırtmalı takvim yaprağında durur. Pazar günü tarih kırmızıdır.

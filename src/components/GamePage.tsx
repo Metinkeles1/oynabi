@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { categories, gamePath } from "@/games";
 import type { GameMeta } from "@/games/types";
 import { pageMetadata } from "@/lib/metadata";
+import { MILESTONE_STARS, formatScore } from "@/lib/score";
 import { site } from "@/lib/site";
 import { GameLoader, type PlayableSlug } from "./GameLoader";
 import { GameShell } from "./GameShell";
@@ -47,6 +48,7 @@ export function GamePage({ game, rules, tips, questions }: Props) {
         category={game.category}
         aim={game.aim}
         levelCount={game.levels}
+        milestones={game.milestones}
         howToPlay={
           <>
             <h2>Nasıl oynanır?</h2>
@@ -77,8 +79,11 @@ export function GamePage({ game, rules, tips, questions }: Props) {
               ))}
               <h3>Yıldızlar ne işe yarar?</h3>
               <p>
-                {game.levels} bölümün her birinde en çok üç yıldız vardır. Yıldız topladıkça oyunlarda yanında
-                duran yeni arkadaşlar açılır. Bir bölümü tek yıldızla bitirsen bile sonraki bölüm açılır.
+                {game.milestones
+                  ? `Bu oyunda bölüm yoktur. Rekorun her yeni hedefi geçince ${MILESTONE_STARS} yıldız kazanırsın; ilk hedef ${formatScore(game.milestones[0])}, son hedef ${formatScore(game.milestones.at(-1)!)} puandır. `
+                  : `${game.levels} bölümün her birinde en çok üç yıldız vardır. Bir bölümü tek yıldızla bitirsen bile sonraki bölüm açılır. `}
+                Yıldız topladıkça oyunlarda yanında duran yeni arkadaşlar{" "}
+                {game.category === "araba" ? "ve yeni araçlar açılır." : "açılır."}
               </p>
               <h3>Üye olmam gerekiyor mu?</h3>
               <p>

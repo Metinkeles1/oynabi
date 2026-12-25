@@ -12,8 +12,10 @@ export type GameMeta = {
   category: CategorySlug;
   /** Oyunun amacı; tahtanın üstünde maskot söyler. */
   aim: string;
-  /** Bölüm sayısı */
+  /** Bölüm sayısı; skor oyunlarında 0 */
   levels: number;
+  /** Skor oyunlarının hedefleri; her biri yıldız kazandırır. */
+  milestones?: readonly number[];
   cover: string;
   /** Bağlantı paylaşılınca görünen 1200x630 görsel. */
   shareImage: string;

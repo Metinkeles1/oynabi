@@ -11,8 +11,9 @@ export default function Page() {
         "Parmağını tahtada istediğin yöne kaydır. Bilgisayarda ok tuşlarını kullan.",
         "Bütün bilyeler o yöne kayar.",
         "Aynı sayılı iki bilye çarpışınca birleşir ve sayı ikiye katlanır.",
+        "Birleşen her sayı kadar puan kazanırsın.",
         "Her hamleden sonra boş bir yere yeni bir 2 veya 4 gelir.",
-        "Günün hedef sayısına ulaşınca bölüm biter.",
+        "Hiç hamle kalmayınca oyun biter ve skorun yazılır.",
       ]}
       tips={[
         "En büyük sayını bir köşede tut ve oradan ayırma.",
@@ -21,13 +22,10 @@ export default function Page() {
         "Üç geri alma hakkını tahta dolmaya başladığında kullan.",
       ]}
       questions={[
-        ["Hedef her gün aynı mı?", "Pazartesiden perşembeye 256, cumadan pazara 512."],
-        [
-          "Herkes aynı oyunu mu oynuyor?",
-          "Evet. Başlangıç aynıdır; aynı hamleleri yapan iki kişiye aynı sayılar gelir.",
-        ],
-        ["Kaybedersem ne olur?", "Aynı bölümü istediğin kadar yeniden deneyebilirsin. Serin bozulmaz."],
-        ["Seri nasıl işler?", "Günün hedefine ulaştığında serin bir gün artar. Bir günü atlarsan yeniden başlar."],
+        ["Oyunun sonu var mı?", "Hayır. Yer kaldıkça oyun sürer; amaç kendi rekorunu kırmaktır."],
+        ["Her oyun aynı mı başlar?", "Hayır. Her yeni oyunda sayılar farklı yerlere gelir."],
+        ["Oyunu yarıda bırakırsam ne olur?", "Kaldığın yer bu tarayıcıda saklanır, ertesi gün de sürdürebilirsin."],
+        ["Seri nasıl işler?", "Bir oyunu bitirdiğin her gün serin bir gün artar."],
       ]}
     />
   );

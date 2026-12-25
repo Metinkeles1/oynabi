@@ -101,7 +101,7 @@ class BlockScene extends BoardScene {
   }
 
   private pickUp = (point: Point, event: PointerEvent) => {
-    if (this.drag || this.session.status.won) return;
+    if (this.drag || this.session.status.over) return;
     const reach = (this.cell * SIZE) / HAND / 2;
     const slot = this.slots.findIndex(
       ({ x, y }) => Math.abs(point.x - x) <= reach && Math.abs(point.y - y) <= Math.max(reach, this.cell * 1.5),
@@ -159,30 +159,53 @@ class BlockScene extends BoardScene {
     else this.tweens.add({ targets: view, ...home, duration: 180, ease: "Quad.easeOut" });
   }
 
+  /** Silinen çizginin puanı ve art arda temizleme serisi */
+  private celebrate(lines: number, combo: number, gained: number, filled: number[]) {
+    const { x, y } = this.center(filled[0]);
+    this.floatText(x, y, `+${gained}`, this.cell * 0.9, "#ffde6b");
+    const middle = { x: this.origin.x + (this.cell * SIZE) / 2, y: this.origin.y + this.cell * 3.4 };
+    const praise = lines >= 3 ? "Muhteşem!" : lines === 2 ? "İkisi birden!" : combo >= 2 ? `Seri x${combo}` : null;
+    if (praise) this.floatText(middle.x, middle.y, praise, this.cell * 1.15);
+    if (lines >= 3 || combo >= 4) this.confetti(paletteColors);
+    if (!this.calm && (lines > 1 || combo > 1)) this.cameras.main.shake(130, 0.004 + lines * 0.002);
+  }
+
   private handleSession = (event: SessionEvent) => {
     if (event.type === "reset") return this.rebuild();
-    const { filled, cleared, lines, color } = event.placed;
+    const { filled, cleared, lines, gained, color, state } = event.placed;
     playSound("drop");
     vibrate(lines > 0 ? 18 : 8);
-    for (const cell of filled) this.tiles[cell] = this.addTile(cell, color);
+    for (const cell of filled) {
+      const tile = this.addTile(cell, color);
+      this.tiles[cell] = tile;
+      // Konan parça yerine oturur gibi hafifçe zıplar.
+      if (!this.calm && !cleared.includes(cell)) this.tweens.add({ targets: tile, scale: { from: 1.15, to: 1 }, duration: 180, ease: "Back.easeOut" });
+    }
 
     if (lines > 0) {
-      if (!this.session.status.won) playSound("complete", 80);
+      playSound(lines > 1 || state.combo > 2 ? "win" : "complete", 80);
+      this.celebrate(lines, state.combo, gained, filled);
       cleared.forEach((cell) => {
         const tile = this.tiles[cell];
         this.tiles[cell] = null;
         if (!tile) return;
         if (this.calm) return tile.destroy();
         const delay = ((cell % SIZE) + Math.floor(cell / SIZE)) * 14;
+        const { x, y } = this.center(cell);
+        this.time.delayedCall(delay, () => this.burst(x, y, [paletteColors[(this.session.state.score + cell) % 8], "#ffffff"], 4, this.cell * 0.1));
         this.tweens.add({
           targets: tile, scale: 0, angle: 45, delay, duration: 220, ease: "Back.easeIn", onComplete: () => tile.destroy(),
         });
       });
     }
     this.drawHand();
-    if (this.session.status.won) {
-      playSound("win", 200);
-      this.confetti(paletteColors, 200);
+    if (this.session.status.over) {
+      playSound("wrong", 200);
+      if (this.calm) return;
+      // Yer kalmayınca tahta köşeden köşeye söner.
+      this.tiles.forEach((tile, cell) => {
+        if (tile) this.tweens.add({ targets: tile, alpha: 0.35, scale: 0.86, delay: ((cell % SIZE) + Math.floor(cell / SIZE)) * 35, duration: 200 });
+      });
     }
   };
 }

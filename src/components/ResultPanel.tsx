@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { msUntilNextDay } from "@/lib/day";
 import { levelKey, levelOf } from "@/lib/level";
 import type { GameResult } from "@/lib/session";
@@ -9,6 +9,7 @@ import { Buddy } from "./Buddy";
 import { useGameShell } from "./GameShell";
 import { LevelMap } from "./LevelMap";
 import { MoreGames } from "./MoreGames";
+import { ResultDialog } from "./ResultDialog";
 import { StarRow } from "./Stars";
 
 function Countdown() {
@@ -37,20 +38,11 @@ export function ResultPanel({ result, goals, onClose, replay }: Props) {
   const following = level !== null && level < levelCount ? level + 1 : null;
 
   const again = replay ?? replayLevel;
-  const dialogRef = useRef<HTMLDialogElement>(null);
-
-  // Odak düğmeye değil pencereye gider; oyunda basılı kalan tuş yanlışlıkla bölüm geçirmez.
-  useEffect(() => {
-    const dialog = dialogRef.current!;
-    if (!dialog.open) dialog.showModal();
-    dialog.focus();
-    dialog.querySelector("[data-next]")?.scrollIntoView({ block: "center" });
-  }, []);
+  const stars = result.stars ?? 1;
 
   return (
-    <dialog ref={dialogRef} tabIndex={-1} aria-label="Sonuç" className="result-dialog" onClose={onClose}>
-      <div className="result-leaf">
-        <StarRow stars={result.stars} className="size-12" pop />
+    <ResultDialog onClose={onClose}>
+        <StarRow stars={stars} className="size-12" pop />
         <div className="mt-1 flex items-center justify-center gap-3">
           <Buddy buddy={unlocked ?? buddy} mood={unlocked ? "wow" : "happy"} className="buddy-hop size-16 shrink-0" />
           <div className="text-left">
@@ -62,9 +54,9 @@ export function ResultPanel({ result, goals, onClose, replay }: Props) {
         </div>
         <p className="mt-2 leading-tight text-ink-soft">
           {unlocked && "Yeni bir arkadaş kazandın. "}
-          {result.stars === 3
+          {stars === 3
             ? !unlocked && "Üç yıldız! Harikasın."
-            : goals && `${result.stars + 1} yıldız için: ${goals.text(result.stars === 2 ? goals.three : goals.two)}`}
+            : goals && `${stars + 1} yıldız için: ${goals.text(stars === 2 ? goals.three : goals.two)}`}
         </p>
         {level === null && (
           <p className="mt-1 text-ink-soft">
@@ -106,7 +98,6 @@ export function ResultPanel({ result, goals, onClose, replay }: Props) {
             Kapat
           </button>
         </div>
-      </div>
-    </dialog>
+    </ResultDialog>
   );
 }

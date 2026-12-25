@@ -10,21 +10,21 @@ export default function Page() {
       rules={[
         "Üç parçadan birini tut ve tahtaya sürükle.",
         "Gölge, parçanın nereye oturacağını gösterir. Parmağını kaldırınca parça oraya konur.",
-        "Tamamen dolan satır veya sütun temizlenir.",
-        "Üç parçayı da yerleştirince yeni üç parça gelir.",
-        "Günün çizgi hedefine ulaşınca bölüm biter. Parçalar döndürülemez.",
+        "Tamamen dolan satır veya sütun temizlenir ve puan verir.",
+        "Üç parçayı da yerleştirince yeni üç parça gelir. Parçalar döndürülemez.",
+        "Hiçbir parça sığmayınca oyun biter ve skorun yazılır.",
       ]}
       tips={[
         "Üç parçaya birlikte bak. Sırayı değiştirmek çoğu zaman yer açar.",
+        "İki çizgiyi birden temizlemek tek tek temizlemekten çok daha fazla puan verir.",
+        "Art arda çizgi temizlersen seri başlar ve puanın katlanır.",
         "Üçe üç büyük kare için tahtada hep bir boşluk bırak.",
-        "Tek karelik delikler bırakma; onları doldurmak zordur.",
-        "Bir parçayla hem satır hem sütun temizlemeye çalış.",
       ]}
       questions={[
-        ["Hedef kaç çizgi?", "Hafta 8 çizgiyle başlar, cuma 12’ye, pazar 15’e çıkar."],
-        ["Herkese aynı parçalar mı geliyor?", "Evet. Aynı gün herkes aynı parçaları aynı sırayla alır."],
-        ["Her günün hedefine ulaşılabilir mi?", "Evet. Çözümü bulunmayan bir parça dizisi yayınlanmaz."],
-        ["Yer kalmazsa ne olur?", "İstediğin kadar parçayı geri alabilir veya baştan başlayabilirsin. Serin bozulmaz."],
+        ["Oyunun sonu var mı?", "Hayır. Yer kaldıkça oyun sürer; amaç kendi rekorunu kırmaktır."],
+        ["Puan nasıl hesaplanır?", "Koyduğun her kare 1 puandır. Bir çizgi 10, iki çizgi 40, üç çizgi 90 puan verir; seri bunu katlar."],
+        ["Kaç kez geri alabilirim?", "Her oyunda üç kez."],
+        ["Oyunu yarıda bırakırsam ne olur?", "Kaldığın yer bu tarayıcıda saklanır, ertesi gün de sürdürebilirsin."],
       ]}
     />
   );

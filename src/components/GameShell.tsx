@@ -5,6 +5,7 @@ import type { CategorySlug } from "@/games/types";
 import { unlockedBetween, type Buddy as BuddyData } from "@/lib/buddies";
 import { dayKey, describeDay, type DayKey } from "@/lib/day";
 import { levelKey, levelOf } from "@/lib/level";
+import { parseBest } from "@/lib/score";
 import type { GameResult } from "@/lib/session";
 import { addDailyStars, addLevelStars, nextLevel, parseBonus, parseLevels } from "@/lib/stars";
 import { readStored, useStored, writeStored } from "@/lib/storage";
@@ -15,12 +16,17 @@ import { Buddy } from "./Buddy";
 import { LevelMap } from "./LevelMap";
 import { MoreGames } from "./MoreGames";
 import { MusicToggle } from "./MusicToggle";
+import { ScoreBar } from "./ScoreBar";
 import { SoundToggle } from "./SoundToggle";
 import { StarBadge } from "./StarBadge";
 import { StarRow } from "./Stars";
 
 type Shell = {
   slug: string;
+  /** Skor oyunlarının hedefleri; bölümlü oyunda yoktur. */
+  milestones?: readonly number[];
+  /** Son oyundan önceki rekor */
+  previousBest: number;
   today: DayKey | null;
   streak: number;
   /** Açık olan bölümün veya günün anahtarı; sayfa yeni açılırken null. */
@@ -62,6 +68,7 @@ type Props = {
   category: CategorySlug;
   aim: string;
   levelCount: number;
+  milestones?: readonly number[];
   /** Tahtanın yanında veya altında duran kısa kurallar. */
   howToPlay: ReactNode;
   /** İpuçları ve sık sorulanlar. */
@@ -69,7 +76,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function GameShell({ slug, name, category, aim, levelCount, howToPlay, details, children }: Props) {
+export function GameShell({ slug, name, category, aim, levelCount, milestones, howToPlay, details, children }: Props) {
   const today = useToday();
   const streakRecord = parseStreak(useStored(`${slug}:streak`));
   const dailyResult = useStored(`${slug}:result`) as GameResult | null;
@@ -81,15 +88,17 @@ export function GameShell({ slug, name, category, aim, levelCount, howToPlay, de
   const [mapOpen, setMapOpen] = useState(false);
   const [finishedKey, setFinishedKey] = useState<DayKey | null>(null);
   const [unlocked, setUnlocked] = useState<BuddyData | null>(null);
+  const [previousBest, setPreviousBest] = useState(0);
   const [shareNote, setShareNote] = useState("");
   const level = playing ? levelOf(playing) : null;
   const upcoming = nextLevel(levels, levelCount);
+  const isScore = milestones !== undefined;
 
   // Nereden devam edileceği tarayıcıdaki kayıttan bilinir; sayfa üretilirken belli değildir.
   useEffect(() => {
     const saved = nextLevel(parseLevels(readStored(`${slug}:levels`)), levelCount);
-    setPlaying(window.location.hash === DAILY_HASH ? dayKey() : levelKey(saved));
-  }, [slug, levelCount]);
+    setPlaying(isScore || window.location.hash === DAILY_HASH ? dayKey() : levelKey(saved));
+  }, [slug, levelCount, isScore]);
 
   function open(key: DayKey) {
     setMapOpen(false);
@@ -114,9 +123,15 @@ export function GameShell({ slug, name, category, aim, levelCount, howToPlay, de
       const before = readTotalStars();
       const finished = levelOf(next.day);
       if (finished !== null) {
-        writeStored(`${slug}:levels`, addLevelStars(parseLevels(readStored(`${slug}:levels`)), finished, next.stars));
+        writeStored(`${slug}:levels`, addLevelStars(parseLevels(readStored(`${slug}:levels`)), finished, next.stars ?? 1));
       } else {
-        writeStored(`${slug}:bonus`, addDailyStars(parseBonus(readStored(`${slug}:bonus`)), next.day, next.stars));
+        if (isScore) {
+          const best = parseBest(readStored(`${slug}:best`));
+          setPreviousBest(best);
+          writeStored(`${slug}:best`, Math.max(best, next.points ?? 0));
+        } else {
+          writeStored(`${slug}:bonus`, addDailyStars(parseBonus(readStored(`${slug}:bonus`)), next.day, next.stars ?? 1));
+        }
         const old = readStored(`${slug}:result`) as GameResult | null;
         const isFirst = old?.day !== next.day;
         // İlk bitiriş geçerlidir; yalnızca yarış gibi derecesi olan oyunlarda daha iyisi yazılır.
@@ -130,11 +145,11 @@ export function GameShell({ slug, name, category, aim, levelCount, howToPlay, de
       setFinishedKey(next.day);
       setUnlocked(unlockedBetween(before, readTotalStars()));
     },
-    [slug],
+    [slug, isScore],
   );
 
   const resultFor = (result: GameResult | null) =>
-    result && level === null && dailyResult?.day === result.day ? { ...result, ...dailyResult } : result;
+    result && !isScore && level === null && dailyResult?.day === result.day ? { ...result, ...dailyResult } : result;
 
   async function share() {
     if (!dailyResult) return;
@@ -156,7 +171,7 @@ export function GameShell({ slug, name, category, aim, levelCount, howToPlay, de
   }
 
   const shell: Shell = {
-    slug, today, streak, playing, round, levelCount, levels, upcoming, buddy, unlocked, open, replay, resultFor, complete, share, shareNote,
+    slug, milestones, previousBest, today, streak, playing, round, levelCount, levels, upcoming, buddy, unlocked, open, replay, resultFor, complete, share, shareNote,
   };
 
   return (
@@ -171,6 +186,9 @@ export function GameShell({ slug, name, category, aim, levelCount, howToPlay, de
           </div>
         </header>
 
+        {milestones ? (
+          <ScoreBar slug={slug} milestones={milestones} />
+        ) : (
         <div className="mb-2 grid grid-cols-2 gap-2">
           <button
             type="button"
@@ -194,6 +212,7 @@ export function GameShell({ slug, name, category, aim, levelCount, howToPlay, de
             Günün oyunu{dailyResult?.day === today && today && " ✓"}
           </button>
         </div>
+        )}
         {mapOpen && <LevelMap levels={levels} count={levelCount} current={level} onPick={(next) => open(levelKey(next))} />}
 
         <p className="mb-2 flex items-center gap-2">

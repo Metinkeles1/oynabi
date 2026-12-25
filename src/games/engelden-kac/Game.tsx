@@ -3,43 +3,29 @@
 import { useState } from "react";
 import { Playing, SessionBoard } from "@/components/SessionBoard";
 import type { DayKey } from "@/lib/day";
-import { progressKey } from "@/lib/level";
-import { readStored } from "@/lib/storage";
-import { SECTIONS } from "./rules";
 import { Session } from "./session";
-
-const SLUG = "engelden-kac";
 
 export default function Game() {
   return <Playing>{(day) => <Board day={day} />}</Playing>;
 }
 
 function Board({ day }: { day: DayKey }) {
-  const [session] = useState(() => new Session(day, readStored(progressKey(SLUG, day))));
+  const [session] = useState(() => new Session(day));
 
   return (
     <SessionBoard
-      slug={SLUG}
+      slug="engelden-kac"
       session={session}
       drag
-      label="Engellerin üstünden zıplayan bilye"
+      tall
+      resultDelay={1300}
+      replay={() => session.restart()}
+      label="Renkli dünyalarda koşup engellerin üstünden zıplayan arkadaş"
       load={async () => {
         const { createGame } = await import("./scene");
         return (parent) => createGame(parent, session);
       }}
-      message={({ phase, attempt, section }) =>
-        phase === "finished" ? "Bitti!" : `Bayrak ${section + 1}/${SECTIONS} · ${attempt}. deneme`
-      }
-      controls={({ attempt, section, phase }) => (
-        <button
-          type="button"
-          className="button-quiet"
-          onClick={() => session.restart()}
-          disabled={phase === "ready" && attempt === 1 && section === 0}
-        >
-          Baştan başla
-        </button>
-      )}
+      message={({ phase, coins }) => (phase === "ready" ? "Dokun ve koş!" : `${coins} altın`)}
     />
   );
 }

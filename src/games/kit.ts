@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { buddyShapes, findBuddy, type Mood } from "@/lib/buddies";
+import { buddyShapes, findBuddy, type Mood, type Shape } from "@/lib/buddies";
 import { readStored } from "@/lib/storage";
 import { BUDDY_KEY } from "@/lib/useStars";
 
@@ -14,6 +14,26 @@ export const BUDDY_ORIGIN = [0.5, 2.1 / 3.3] as const;
 
 /** Phaser yalnızca x ve y okur ama tipi Vector2 ister. */
 export const toShape = (points: Point[]) => points as Phaser.Math.Vector2[];
+
+/** Sayfadaki SVG ile aynı yolları tuvale çizer. */
+export function drawShapes(ctx: CanvasRenderingContext2D, shapes: Shape[]) {
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const { d, fill, stroke, width = 0, opacity = 1 } of shapes) {
+    const path = new Path2D(d);
+    ctx.globalAlpha = opacity;
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill(path);
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = width;
+      ctx.stroke(path);
+    }
+  }
+  ctx.globalAlpha = 1;
+}
 
 /** Bütün sahnelerin ortak işleri: tema, yazı, ekran boyu değişimi, dokunma ve temizlik. */
 export abstract class BoardScene extends Phaser.Scene {
@@ -212,21 +232,7 @@ export abstract class BoardScene extends Phaser.Scene {
     return this.texture(`buddy-${buddy.id}-${mood}-${size}`, size * 3, size * 3.3, (ctx) => {
       ctx.scale(size, size);
       ctx.translate(1.5, 2.1);
-      ctx.lineCap = "round";
-      ctx.lineJoin = "round";
-      for (const { d, fill, stroke, width = 0, opacity = 1 } of buddyShapes(buddy, mood)) {
-        const path = new Path2D(d);
-        ctx.globalAlpha = opacity;
-        if (fill) {
-          ctx.fillStyle = fill;
-          ctx.fill(path);
-        }
-        if (stroke) {
-          ctx.strokeStyle = stroke;
-          ctx.lineWidth = width;
-          ctx.stroke(path);
-        }
-      }
+      drawShapes(ctx, buddyShapes(buddy, mood));
     });
   }
 
@@ -261,6 +267,41 @@ export abstract class BoardScene extends Phaser.Scene {
       ctx.fillStyle = "rgb(255 255 255 / 0.28)";
       ctx.fillRect(0, 0, size, size * 0.1);
     });
+  }
+
+  /** Yükselip kaybolan yazı: "+20", "Harika!" */
+  protected floatText(x: number, y: number, text: string, size: number, color = "#ffffff") {
+    const { width } = this.scale;
+    const label = this.label(x, y, text, size, { color }).setDepth(90).setStroke("#23285c", size * 0.2);
+    const half = label.width / 2;
+    label.setX(Math.min(width - half, Math.max(half, x)));
+    if (this.calm) return void this.time.delayedCall(700, () => label.destroy());
+    label.setScale(0.4);
+    this.tweens.add({ targets: label, scale: 1, duration: 160, ease: "Back.easeOut" });
+    this.tweens.add({
+      targets: label, y: y - size * 1.8, alpha: { from: 1, to: 0 }, delay: 260, duration: 620, ease: "Quad.easeIn",
+      onComplete: () => label.destroy(),
+    });
+  }
+
+  /** Bir noktadan saçılan parçacıklar. drift, kayan oyunlarda parçaları geride bırakır. */
+  protected burst(x: number, y: number, colors: readonly string[], count: number, size: number, options: { drift?: number; up?: number; depth?: number } = {}) {
+    if (this.calm) return;
+    const { drift = 0, up = 0, depth = 80 } = options;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const reach = size * (3 + Math.random() * 6);
+      const dot = this.add.circle(x, y, size * (0.5 + Math.random() * 0.7), toNumber(colors[i % colors.length])).setDepth(depth);
+      this.tweens.add({
+        targets: dot,
+        x: x + Math.cos(angle) * reach + drift,
+        y: y + Math.sin(angle) * reach - up,
+        scale: 0,
+        duration: 320 + Math.random() * 260,
+        ease: "Quad.easeOut",
+        onComplete: () => dot.destroy(),
+      });
+    }
   }
 
   /** Takvim kâğıdından kopmuş renkli parçalar yağar. */

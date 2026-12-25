@@ -8,16 +8,17 @@ import { writeStored } from "@/lib/storage";
 import { BoardLoading, LoadingMarbles } from "./BoardLoading";
 import { useGameShell } from "./GameShell";
 import { ResultPanel } from "./ResultPanel";
+import { ScorePanel } from "./ScorePanel";
 import { StarRow } from "./Stars";
 
 /** Açık olan bölümü veya günün oyununu kurar. Gece yarısı oynayan bitirebilsin diye gün kendiliğinden değişmez. */
 export function Playing({ children }: { children: (key: DayKey) => ReactNode }) {
-  const { today, playing, round, open } = useGameShell();
+  const { today, playing, round, open, milestones } = useGameShell();
   if (!playing) return <BoardLoading />;
   return (
     <>
       <Fragment key={`${playing}-${round}`}>{children(playing)}</Fragment>
-      {today && today !== playing && levelOf(playing) === null && (
+      {!milestones && today && today !== playing && levelOf(playing) === null && (
         <button type="button" className="button mt-3 w-full" onClick={() => open(today)}>
           Yeni günün oyununa geç
         </button>
@@ -56,7 +57,7 @@ export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
   const [loading, setLoading] = useState<"waiting" | "ready" | "failed">("waiting");
   const [showResult, setShowResult] = useState(() => session.result() !== null);
   const status = useSyncExternalStore(session.subscribe, session.getStatus);
-  const { complete, resultFor, open, levelCount } = useGameShell();
+  const { complete, resultFor, open, levelCount, milestones } = useGameShell();
   const result = resultFor(session.result());
   const finished = result !== null;
   const level = levelOf(session.day);
@@ -112,7 +113,12 @@ export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
             Oyun yüklenemedi. Bağlantını kontrol edip sayfayı yenile.
           </p>
         )}
-        {loading === "ready" && showResult && result && <ResultPanel result={result} goals={session.goals} replay={replay} onClose={() => setShowResult(false)} />}
+        {loading === "ready" && showResult && result &&
+          (milestones && replay ? (
+            <ScorePanel result={result} milestones={milestones} replay={replay} onClose={() => setShowResult(false)} />
+          ) : (
+            <ResultPanel result={result} goals={session.goals} replay={replay} onClose={() => setShowResult(false)} />
+          ))}
         {loading === "ready" && currentNotice && (
           <section aria-label="Oyun sonu" className="result-panel notice-panel">
             <div className="result-leaf pb-4">

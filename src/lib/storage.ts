@@ -33,6 +33,7 @@ export function readStored(key: string): unknown {
 
 export function writeStored(key: string, value: unknown) {
   const raw = JSON.stringify(value);
+  if (raw === readRaw(key)) return;
   try {
     window.localStorage.setItem(PREFIX + key, raw);
     fallback.delete(key);
@@ -42,7 +43,7 @@ export function writeStored(key: string, value: unknown) {
   for (const listener of listeners) listener();
 }
 
-function subscribe(onChange: () => void) {
+export function subscribe(onChange: () => void) {
   listeners.add(onChange);
   window.addEventListener("storage", onChange);
   return () => {

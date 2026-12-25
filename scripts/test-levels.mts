@@ -1,18 +1,14 @@
 // Her oyunun bütün bölümleri açılır, bitirilir ve yıldız verir.
 import assert from "node:assert/strict";
-import { finishMerge } from "./merge-bot.mts";
 import { dayKey } from "../src/lib/day.ts";
 import { levelKey, levelOf, progressKey } from "../src/lib/level.ts";
 import {
   addDailyStars, addLevelStars, nextLevel, openLevels, parseBonus, parseLevels, starsFor, sum,
 } from "../src/lib/stars.ts";
+import { milestoneStars, parseBest } from "../src/lib/score.ts";
 import type { GameResult } from "../src/lib/session.ts";
 import { VERSUS_LEVELS, VersusSession, levelFor, type VersusRules } from "../src/lib/versus.ts";
-import { solve as solveBlocks } from "../src/games/blok-yerlestirme/rules.ts";
-import { Session as Blocks } from "../src/games/blok-yerlestirme/session.ts";
 import { rules as mill } from "../src/games/dokuz-tas/rules.ts";
-import { STEP as RUN_STEP, solve as solveRun } from "../src/games/engelden-kac/rules.ts";
-import { Session as Runner } from "../src/games/engelden-kac/session.ts";
 import { Session as Words } from "../src/games/gunun-kelimesi/session.ts";
 import { STEP as RACE_STEP, autopilot as raceBot } from "../src/games/gunun-pisti/rules.ts";
 import { Session as Race } from "../src/games/gunun-pisti/session.ts";
@@ -46,6 +42,9 @@ assert.equal(addDailyStars(once, "2026-12-28", 1).total, 2);
 assert.equal(addDailyStars(once, "2026-12-29", 1).total, 3);
 assert.deepEqual([5, 7, 8].map((value) => starsFor(value, { three: 5, two: 7, text: String })), [3, 2, 1]);
 
+assert.deepEqual([0, 49, 50, 700].map((best) => milestoneStars(best, [50, 150, 700])), [0, 0, 3, 9]);
+assert.deepEqual([null, "x", -4, 2.5, 120].map(parseBest), [0, 0, 0, 0, 120]);
+
 function winVersus<S, M>(rules: VersusRules<S, M>, key: string) {
   // Rakip kadar güçlü oynayan oyuncu, birkaç denemede kazanabilmelidir.
   for (let attempt = 0; attempt < 12; attempt++) {
@@ -66,21 +65,6 @@ const games: Record<string, (key: string) => GameResult | null> = {
   "renk-siralama": (key) => {
     const session = new Tubes(key);
     for (const { from, to } of solveTubes(session.initial)!) session.move(from, to);
-    return session.result();
-  },
-  "blok-yerlestirme": (key) => {
-    const session = new Blocks(key);
-    for (const placement of solveBlocks(session.puzzle)!) session.place(placement);
-    return session.result();
-  },
-  "engelden-kac": (key) => {
-    const session = new Runner(key);
-    const taps = new Set(solveRun(session.course)!);
-    session.tap();
-    for (let step = 0; session.status.phase === "running"; step++) {
-      if (taps.has(step)) session.tap();
-      session.update(RUN_STEP);
-    }
     return session.result();
   },
   "gunun-kelimesi": (key) => {
@@ -112,7 +96,6 @@ const games: Record<string, (key: string) => GameResult | null> = {
     while (!session.status.won) session.tap(findFree(session.garden, session.gone)[0]);
     return session.result();
   },
-  "sayi-birlestirme": (key) => finishMerge(key)?.result() ?? null,
   mangala: (key) => winVersus(mangala, key),
   "dokuz-tas": (key) => winVersus(mill, key),
 };
@@ -126,6 +109,7 @@ for (const [slug, finish] of Object.entries(games)) {
     const result = finish(levelKey(level));
     slowest = Math.max(slowest, performance.now() - startedAt);
     assert.ok(result, `${slug} ${level}. bölüm bitirilemedi`);
+    assert.ok(result.stars, `${slug} yıldız vermedi`);
     stars.push(result.stars);
   }
   console.log(`${slug}: ${count} bölüm bitti, bilgisayarın yıldızları ${stars.join("")} (toplam ${sum(stars)}), en yavaş ${slowest.toFixed(0)} ms.`);

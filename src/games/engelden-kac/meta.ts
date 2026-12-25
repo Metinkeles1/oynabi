@@ -3,13 +3,14 @@ import type { GameMeta } from "../types";
 export const engeldenKac = {
   slug: "engelden-kac",
   name: "Engelden Kaç",
-  title: "Engelden Kaç: Günlük Zıplama Oyunu",
-  tagline: "Tek dokunuşla zıpla, günün parkurunu bitir.",
+  title: "Engelden Kaç: Sonsuz Koşu Oyunu",
+  tagline: "Koş, zıpla, altın topla, rekorunu kır.",
   description:
-    "Yuvarlanan bilyeyi tek dokunuşla zıplat, masa üstündeki engelleri aş. Her gün herkese aynı yeni parkur. Üyelik yok, ücretsiz.",
+    "Tek dokunuşla zıpla, altınları topla, beş renkli dünyada koş. Kalkan ve mıknatıs yakala, rekorunu kır. Üyelik yok, ücretsiz.",
   category: "refleks",
-  aim: "Zıpla, engellere çarpma!",
-  levels: 30,
+  aim: "Koş, zıpla, rekoru kır!",
+  levels: 0,
+  milestones: [50, 150, 300, 600, 1000, 1600, 2500, 4000, 6000, 9000],
   cover: "/kapaklar/engelden-kac.svg",
   shareImage: "/paylasim/engelden-kac.png",
 } as const satisfies GameMeta;

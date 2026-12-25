@@ -2,7 +2,7 @@ import type * as Phaser from "phaser";
 import { playSound, vibrate } from "@/lib/sound";
 import { BoardScene, startGame, toNumber, type Point } from "../kit";
 import { palette, paletteColors } from "../palette";
-import { SIZE, type Board, type Direction } from "./rules";
+import { SIZE, largest, type Board, type Direction } from "./rules";
 import type { Session, SessionEvent } from "./session";
 
 const SLIDE_MS = 150;
@@ -53,7 +53,7 @@ class MergeScene extends BoardScene {
   }
 
   private play(direction: Direction) {
-    if (!this.session.move(direction) && !this.session.status.won) playSound("wrong");
+    if (!this.session.move(direction) && !this.session.status.over) playSound("wrong");
   }
 
   protected build() {
@@ -71,7 +71,7 @@ class MergeScene extends BoardScene {
     }
     this.settling = null;
     this.balls.clear();
-    this.placeBalls(this.session.board);
+    this.placeBalls(this.session.state.board);
   }
 
   private center(cell: number): Point {
@@ -87,7 +87,7 @@ class MergeScene extends BoardScene {
     const size = this.cell * 0.88;
     const ball = this.add.container(x, y, [
       this.add.image(0, 0, this.ballTexture(color, size)),
-      this.label(0, 0, String(value), size * (value > 99 ? 0.42 : 0.52), { color: mark }),
+      this.label(0, 0, String(value), size * (value > 999 ? 0.34 : value > 99 ? 0.42 : 0.52), { color: mark }),
     ]);
     this.balls.set(cell, ball);
   }
@@ -99,13 +99,28 @@ class MergeScene extends BoardScene {
     this.shown = board;
   }
 
+  /** Kazanılan puan, zincir ve yeni en büyük sayı ekranda patlar. */
+  private celebrate({ gained, slides, record }: Extract<SessionEvent, { type: "slide" }>, cell: number) {
+    const { x, y } = this.center(cell);
+    const count = slides.filter(({ merged }) => merged).length;
+    this.floatText(x, y - this.cell * 0.3, `+${gained}`, this.cell * 0.36, "#ffde6b");
+    const middle = { x: this.scale.width / 2, y: this.scale.height * 0.42 };
+    if (record) {
+      this.floatText(middle.x, middle.y, `${largest(this.session.state.board)}! Harika!`, this.cell * 0.6);
+      this.confetti(paletteColors);
+    } else if (count >= 3) this.floatText(middle.x, middle.y, `${count} birden!`, this.cell * 0.5, "#9dffb0");
+    if (!this.calm && count >= 3) this.cameras.main.shake(110, 0.005);
+  }
+
   private handleSession = (event: SessionEvent) => {
     if (event.type === "reset") return this.rebuild();
-    const { board, status } = this.session;
+    const { status } = this.session;
+    const { board } = this.session.state;
     const merged = event.slides.filter((slide) => slide.merged);
     playSound(merged.length > 0 ? "drop" : "pick");
     if (merged.length > 0) vibrate(8);
-    if (status.won) playSound("win", SLIDE_MS);
+    if (event.record) playSound("win", SLIDE_MS);
+    else if (status.over) playSound("wrong", SLIDE_MS);
 
     // Önceki hamlenin animasyonu sürüyorsa tahta önce o hamlenin sonuna atlar.
     if (this.settling) {
@@ -115,13 +130,16 @@ class MergeScene extends BoardScene {
     const settle = () => {
       this.settling = null;
       this.placeBalls(board);
+      if (event.gained > 0) this.celebrate(event, merged[0].to);
       if (this.calm) return;
       for (const { to } of merged) {
-        this.tweens.add({ targets: this.balls.get(to), scale: 1.14, duration: 80, yoyo: true, ease: "Quad.easeOut" });
+        const { x, y } = this.center(to);
+        const color = COLOR_ORDER[(Math.log2(board[to]) - 1) % COLOR_ORDER.length];
+        this.burst(x, y, [palette[color].color, "#ffffff"], 8, this.cell * 0.06);
+        this.tweens.add({ targets: this.balls.get(to), scale: 1.2, duration: 90, yoyo: true, ease: "Quad.easeOut" });
       }
       const fresh = this.balls.get(event.spawned)!.setScale(0);
       this.tweens.add({ targets: fresh, scale: 1, duration: 150, ease: "Back.easeOut" });
-      if (status.won) this.confetti(paletteColors);
     };
     if (this.calm) return settle();
     for (const { from, to } of event.slides) {

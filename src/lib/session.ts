@@ -8,7 +8,10 @@ export type GameResult = {
   score: number | string;
   scoreLabel: string;
   summary: string;
-  stars: Stars;
+  /** Bölümlü oyunların yıldızı */
+  stars?: Stars;
+  /** Skor oyunlarının puanı */
+  points?: number;
   /** Paylaşım metninin altına eklenen satırlar. */
   details?: string;
   /** Aynı gün yeniden oynanınca küçük olan sonuç kalır; yoksa ilk sonuç geçerlidir. */

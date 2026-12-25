@@ -1,19 +1,13 @@
-import type { DayKey } from "../../lib/day.ts";
-import { difficulty } from "../../lib/level.ts";
-import { createRandom, dailySeed } from "../../lib/random.ts";
+import { createRandom } from "../../lib/random.ts";
 
 export const SIZE = 4;
 export type Direction = "left" | "right" | "up" | "down";
 /** Soldan sağa, yukarıdan aşağıya 16 kare; 0 boş demektir. */
 export type Board = readonly number[];
 export type Slide = { from: number; to: number; merged: boolean };
+export type State = { board: Board; score: number; turn: number };
 
 export const directions: Direction[] = ["left", "down", "right", "up"];
-
-/** Hafta içi 256, cuma-pazar 512. */
-export function goalFor(day: DayKey): number {
-  return difficulty(day, [512, 256, 256, 256, 256, 512, 512], [32, 64, 64, 128, 128, 128, 256, 256, 512, 512]);
-}
 
 /** Hareket yönündeki kenardan başlayarak dört sıranın kare numaraları. */
 function lines(direction: Direction): number[][] {
@@ -51,18 +45,18 @@ export function slide(board: Board, direction: Direction): { board: Board; slide
   return slides.some(({ from, to }) => from !== to) ? { board: next, slides } : null;
 }
 
-/** turn'uncu yeni sayı. Aynı gün aynı hamleleri yapan herkese aynı sayı gelir. */
-export function spawn(day: DayKey, turn: number, board: Board): { board: Board; cell: number } {
-  const random = createRandom(dailySeed(day, 1000 + turn));
+/** turn'uncu yeni sayı; aynı tohum ve hamle aynı sayıyı verir. */
+export function spawn(seed: number, turn: number, board: Board): { board: Board; cell: number } {
+  const random = createRandom(seed + turn * 7919);
   const empty = board.flatMap((value, cell) => (value === 0 ? [cell] : []));
   const cell = empty[Math.floor(random() * empty.length)];
   const value = random() < 0.9 ? 2 : 4;
   return { board: board.map((old, i) => (i === cell ? value : old)), cell };
 }
 
-export function startBoard(day: DayKey): Board {
+export function startBoard(seed: number): Board {
   const empty = new Array<number>(SIZE * SIZE).fill(0);
-  return spawn(day, 1, spawn(day, 0, empty).board).board;
+  return spawn(seed, 1, spawn(seed, 0, empty).board).board;
 }
 
 export const hasMove = (board: Board) => directions.some((direction) => slide(board, direction) !== null);

@@ -50,36 +50,6 @@ export function drawTopCar(ctx: Ctx, w: number, h: number, color: string, star =
   }
 }
 
-/** Yandan görünen gövde; tekerlekler ayrı çizilir. */
-export function drawSideCar(ctx: Ctx, w: number, h: number, color: string) {
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.moveTo(w * 0.2, h * 0.5);
-  ctx.lineTo(w * 0.3, h * 0.08);
-  ctx.quadraticCurveTo(w * 0.31, h * 0.02, w * 0.36, h * 0.02);
-  ctx.lineTo(w * 0.58, h * 0.02);
-  ctx.quadraticCurveTo(w * 0.62, h * 0.02, w * 0.65, h * 0.08);
-  ctx.lineTo(w * 0.76, h * 0.46);
-  ctx.closePath();
-  ctx.fill();
-  box(ctx, w * 0.02, h * 0.44, w * 0.96, h * 0.44, [h * 0.14, h * 0.24, h * 0.1, h * 0.1], color);
-  ctx.fillStyle = GLASS;
-  ctx.beginPath();
-  ctx.moveTo(w * 0.27, h * 0.46);
-  ctx.lineTo(w * 0.34, h * 0.12);
-  ctx.lineTo(w * 0.45, h * 0.12);
-  ctx.lineTo(w * 0.45, h * 0.46);
-  ctx.moveTo(w * 0.49, h * 0.46);
-  ctx.lineTo(w * 0.49, h * 0.12);
-  ctx.lineTo(w * 0.59, h * 0.12);
-  ctx.lineTo(w * 0.69, h * 0.46);
-  ctx.fill();
-  box(ctx, w * 0.02, h * 0.78, w * 0.96, h * 0.1, h * 0.05, "rgb(0 0 0 / 0.28)");
-  box(ctx, w * 0.92, h * 0.52, w * 0.055, h * 0.13, h * 0.04, "#fff3c4");
-  box(ctx, w * 0.02, h * 0.52, w * 0.035, h * 0.13, h * 0.03, "#f0842c");
-  box(ctx, w * 0.06, h * 0.47, w * 0.84, h * 0.04, h * 0.02, "rgb(255 255 255 / 0.35)");
-}
-
 export function drawWheel(ctx: Ctx, size: number) {
   const r = size / 2;
   const circle = (radius: number, color: string) => {

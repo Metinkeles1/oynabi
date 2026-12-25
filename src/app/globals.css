@@ -184,6 +184,8 @@
 
   /* Yana kayar; kenarda yarım kalan kart devamı olduğunu gösterir. */
   .more-games {
+    /* İçindeki gizli yazılar sayfayı yana taşırmasın. */
+    position: relative;
     display: grid;
     grid-auto-columns: 6.25rem;
     grid-auto-flow: column;
@@ -253,6 +255,10 @@
 
   .star-pop {
     animation: star-pop 380ms both ease-out;
+  }
+
+  .score-pop {
+    animation: star-pop 420ms both ease-out;
   }
 
   .buddy-hop {
