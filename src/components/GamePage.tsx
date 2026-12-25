@@ -44,6 +44,7 @@ export function GamePage({ game, rules, tips, questions }: Props) {
       <GameShell
         slug={game.slug}
         name={game.name}
+        category={game.category}
         howToPlay={
           <>
             <h2>Nasıl oynanır?</h2>

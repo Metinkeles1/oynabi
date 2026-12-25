@@ -2,10 +2,12 @@
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { describeDay, type DayKey } from "@/lib/day";
+import type { CategorySlug } from "@/games/types";
 import type { GameResult } from "@/lib/session";
 import { readStored, useStored, writeStored } from "@/lib/storage";
 import { addToHistory, completeDay, currentStreak, parseHistory, parseStreak } from "@/lib/streak";
 import { useToday } from "@/lib/useToday";
+import { MusicToggle } from "./MusicToggle";
 import { SoundToggle } from "./SoundToggle";
 
 type Shell = {
@@ -29,6 +31,7 @@ export function useGameShell(): Shell {
 type Props = {
   slug: string;
   name: string;
+  category: CategorySlug;
   /** Tahtanın yanında veya altında duran kısa kurallar. */
   howToPlay: ReactNode;
   /** İpuçları ve sık sorulanlar. */
@@ -36,7 +39,7 @@ type Props = {
   children: ReactNode;
 };
 
-export function GameShell({ slug, name, howToPlay, details, children }: Props) {
+export function GameShell({ slug, name, category, howToPlay, details, children }: Props) {
   const today = useToday();
   const streakRecord = parseStreak(useStored(`${slug}:streak`));
   const result = useStored(`${slug}:result`) as GameResult | null;
@@ -76,12 +79,13 @@ export function GameShell({ slug, name, howToPlay, details, children }: Props) {
   return (
     <article className="mx-auto grid w-full max-w-5xl gap-x-10 px-4 pb-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div>
-        <header className="flex items-center justify-between gap-3 pb-2">
+        <header className="flex items-center justify-between gap-2 pb-2">
           <h1 className="font-display text-4xl leading-none sm:text-5xl">{name}</h1>
-          <div className="flex shrink-0 items-center gap-1">
-            <p className="text-ink-soft">
+          <div className="flex shrink-0 items-center">
+            <p className="whitespace-nowrap text-ink-soft">
               Seri: <strong className="text-ink">{streak} gün</strong>
             </p>
+            <MusicToggle today={today} category={category} />
             <SoundToggle />
           </div>
         </header>
