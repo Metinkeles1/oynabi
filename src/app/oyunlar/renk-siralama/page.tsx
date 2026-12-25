@@ -37,6 +37,7 @@ export default function Page() {
             <li>Bir tüpe dokun, en üstteki bilye seçilsin.</li>
             <li>Bilyeyi bırakmak istediğin tüpe dokun.</li>
             <li>Bilye yalnızca boş tüpe veya aynı renkteki bilyenin üstüne konur.</li>
+            <li>Üst üste duran aynı renkli bilyeler, yer varsa birlikte gider.</li>
             <li>Bir tüpe en fazla dört bilye sığar.</li>
             <li>Her tüpte tek renk kalınca günün bölümü biter.</li>
           </ol>

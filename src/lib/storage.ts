@@ -1,20 +1,57 @@
-// Gizli sekmede veya depolama doluyken localStorage hata verebilir; oyun yine de çalışmalı.
-const PREFIX = "oynabi:v1:";
+"use client";
 
-export function readStored(key: string): unknown {
+import { useMemo, useSyncExternalStore } from "react";
+
+// Gizli sekmede veya depolama doluyken localStorage hata verebilir; oyun yine de çalışmalı.
+// Yazılamayan değerler sayfa açık kaldığı sürece bellekte tutulur.
+const PREFIX = "oynabi:v1:";
+const fallback = new Map<string, string>();
+const listeners = new Set<() => void>();
+
+function readRaw(key: string): string | null {
+  const kept = fallback.get(key);
+  if (kept !== undefined) return kept;
   try {
-    const raw = window.localStorage.getItem(PREFIX + key);
-    return raw === null ? null : JSON.parse(raw);
+    return window.localStorage.getItem(PREFIX + key);
   } catch {
     return null;
   }
 }
 
-export function writeStored(key: string, value: unknown): boolean {
+function parse(raw: string | null): unknown {
+  if (raw === null) return null;
   try {
-    window.localStorage.setItem(PREFIX + key, JSON.stringify(value));
-    return true;
+    return JSON.parse(raw);
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function readStored(key: string): unknown {
+  return parse(readRaw(key));
+}
+
+export function writeStored(key: string, value: unknown) {
+  const raw = JSON.stringify(value);
+  try {
+    window.localStorage.setItem(PREFIX + key, raw);
+    fallback.delete(key);
+  } catch {
+    fallback.set(key, raw);
+  }
+  for (const listener of listeners) listener();
+}
+
+function subscribe(onChange: () => void) {
+  listeners.add(onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    listeners.delete(onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+export function useStored(key: string): unknown {
+  const raw = useSyncExternalStore(subscribe, () => readRaw(key), () => null);
+  return useMemo(() => parse(raw), [raw]);
 }

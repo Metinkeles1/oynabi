@@ -72,6 +72,36 @@
     transform: translateY(2px);
   }
 
+  .button-quiet {
+    min-height: 3rem;
+    border: 2px solid var(--ink-soft);
+    border-radius: 0.25rem;
+    padding-inline: 0.875rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .button-quiet:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  .game-board {
+    height: 58svh;
+    min-height: 20rem;
+    overflow: hidden;
+    border-radius: 0.125rem;
+    background: var(--paper);
+    box-shadow: 0 2px 8px var(--shadow);
+  }
+
+  .game-board canvas {
+    display: block;
+    touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   .text-link {
     display: inline-flex;
     min-height: 2.75rem;

@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useSyncExternalStore, type ReactNode } from "react";
-import { readStored } from "@/lib/storage";
-import { currentStreak, parseStreak } from "@/lib/streak";
+import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
+import { describeDay, type DayKey } from "@/lib/day";
+import { readStored, useStored, writeStored } from "@/lib/storage";
+import { completeDay, currentStreak, parseStreak } from "@/lib/streak";
 import { useToday } from "@/lib/useToday";
 
 type Props = {
@@ -12,28 +13,46 @@ type Props = {
   children: ReactNode;
 };
 
-function subscribeToStorage(onChange: () => void) {
-  window.addEventListener("storage", onChange);
-  return () => window.removeEventListener("storage", onChange);
-}
+/** summary, "24 hamlede bitirdim" gibi paylaşılacak kısa cümledir. */
+type CompleteGame = (day: DayKey, summary: string) => void;
+type Result = { day: DayKey; summary: string };
+
+const CompleteGameContext = createContext<CompleteGame>(() => {});
+
+/** Oyun, günün bölümü bitince bunu çağırır; seri ve paylaşım metni buradan yürür. */
+export const useCompleteGame = () => useContext(CompleteGameContext);
 
 export function GameShell({ slug, name, howToPlay, children }: Props) {
   const today = useToday();
-  const streak = useSyncExternalStore(
-    subscribeToStorage,
-    () => (today ? currentStreak(parseStreak(readStored(`${slug}:streak`)), today) : 0),
-    () => 0,
-  );
+  const streakRecord = parseStreak(useStored(`${slug}:streak`));
+  const result = useStored(`${slug}:result`) as Result | null;
+  const streak = today ? currentStreak(streakRecord, today) : 0;
+  const todaysResult = today && result?.day === today ? result : null;
   const [shareNote, setShareNote] = useState("");
+
+  const complete = useCallback<CompleteGame>(
+    (day, summary) => {
+      // İlk bitiriş geçerlidir; bölümü tekrar oynamak sonucu değiştirmez.
+      if ((readStored(`${slug}:result`) as Result | null)?.day === day) return;
+      writeStored(`${slug}:result`, { day, summary });
+      writeStored(`${slug}:streak`, completeDay(parseStreak(readStored(`${slug}:streak`)), day));
+    },
+    [slug],
+  );
 
   async function share() {
     const url = window.location.origin + window.location.pathname;
+    let text = `${name}: her gün yeni bölüm.`;
+    if (todaysResult) {
+      const { day, month } = describeDay(todaysResult.day);
+      text = `${name}, ${day} ${month}: ${todaysResult.summary}. Serim ${streak} gün.`;
+    }
     try {
       if (navigator.share) {
-        await navigator.share({ title: name, url });
+        await navigator.share({ title: name, text, url });
       } else {
-        await navigator.clipboard.writeText(url);
-        setShareNote("Bağlantı kopyalandı.");
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+        setShareNote("Kopyalandı.");
       }
     } catch (error) {
       // Paylaşım penceresini kapatmak hata sayılmaz.
@@ -44,22 +63,22 @@ export function GameShell({ slug, name, howToPlay, children }: Props) {
 
   return (
     <article className="mx-auto w-full max-w-xl px-4 pb-10">
-      <header className="flex items-end justify-between gap-4 py-3">
+      <header className="flex items-end justify-between gap-4 pb-3">
         <h1 className="font-display text-4xl leading-none">{name}</h1>
         <p className="shrink-0 text-ink-soft">
           Seri: <strong className="text-ink">{streak} gün</strong>
         </p>
       </header>
 
-      <div className="relative h-[62svh] min-h-80 overflow-hidden rounded-sm bg-paper text-ink shadow-leaf">
-        {children}
-      </div>
+      <CompleteGameContext value={complete}>{children}</CompleteGameContext>
 
-      <div className="mt-4 flex items-center gap-4">
-        <button type="button" onClick={share} className="button">
-          Paylaş
+      <div className="mt-3 flex min-h-12 items-center gap-4">
+        <button type="button" onClick={share} className="button shrink-0">
+          {todaysResult ? "Sonucu paylaş" : "Oyunu paylaş"}
         </button>
-        <p role="status" className="text-ink-soft">{shareNote}</p>
+        <p role="status" className="text-ink-soft">
+          {shareNote || (todaysResult && "Yeni bölüm gece 00:00’da.")}
+        </p>
       </div>
 
       <section className="mt-8">

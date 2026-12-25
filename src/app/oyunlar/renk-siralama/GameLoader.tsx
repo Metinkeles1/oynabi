@@ -2,13 +2,16 @@
 
 import dynamic from "next/dynamic";
 
-const GameCanvas = dynamic(() => import("./GameCanvas"), {
+const Game = dynamic(() => import("@/games/renk-siralama/Game"), {
   ssr: false,
   loading: () => (
-    <p className="absolute inset-0 grid place-items-center text-ink-soft">Oyun yükleniyor…</p>
+    <>
+      <div className="game-board grid place-items-center text-ink-soft">Oyun yükleniyor…</div>
+      <div className="mt-3 min-h-12" />
+    </>
   ),
 });
 
 export function GameLoader() {
-  return <GameCanvas />;
+  return <Game />;
 }
