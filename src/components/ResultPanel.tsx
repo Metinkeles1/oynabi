@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { msUntilNextDay } from "@/lib/day";
 import { levelKey, levelOf } from "@/lib/level";
 import type { GameResult } from "@/lib/session";
+import type { Goals } from "@/lib/stars";
 import { Buddy } from "./Buddy";
 import { useGameShell } from "./GameShell";
 import { LevelMap } from "./LevelMap";
@@ -22,13 +23,14 @@ function Countdown() {
 
 type Props = {
   result: GameResult;
+  goals: Goals | null;
   onClose: () => void;
   /** Oyunun kendi yeniden başlatması; yoksa bölüm baştan açılır. */
   replay?: () => void;
 };
 
 /** Bölüm bitince açılan ekran: kutlama, bölümler ve sıradaki bölüm. */
-export function ResultPanel({ result, onClose, replay }: Props) {
+export function ResultPanel({ result, goals, onClose, replay }: Props) {
   const { streak, buddy, unlocked, levelCount, levels, upcoming, open, replay: replayLevel, share, shareNote } = useGameShell();
   const level = levelOf(result.day);
   const following = level !== null && level < levelCount ? level + 1 : null;
@@ -58,7 +60,10 @@ export function ResultPanel({ result, onClose, replay }: Props) {
           </div>
         </div>
         <p className="mt-2 leading-tight text-ink-soft">
-          {unlocked ? "Yeni bir arkadaş kazandın." : result.stars < 3 ? `3 yıldız için: ${result.goal}` : "Üç yıldız! Harikasın."}
+          {unlocked && "Yeni bir arkadaş kazandın. "}
+          {result.stars === 3
+            ? !unlocked && "Üç yıldız! Harikasın."
+            : goals && `${result.stars + 1} yıldız için: ${goals.text(result.stars === 2 ? goals.three : goals.two)}`}
         </p>
         {level === null && (
           <p className="mt-1 text-ink-soft">

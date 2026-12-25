@@ -29,18 +29,20 @@ assert.equal(levelOf(levelKey(1)), 1);
 assert.equal(levelOf(levelKey(30)), 30);
 assert.notEqual(progressKey("a", levelKey(3)), progressKey("a", dayKey()));
 assert.equal(nextLevel([], 30), 1);
-assert.equal(openLevels([], 30), 3);
+assert.equal(openLevels([], 30), 1);
 assert.deepEqual(addLevelStars([3], 3, 2), [3, 0, 2]);
 assert.deepEqual(addLevelStars([3], 1, 1), [3], "kötü sonuç yıldızı azaltmaz");
 assert.equal(nextLevel([3, 0, 2], 30), 4);
 assert.equal(nextLevel([3, 2, 3], 3), 2);
-assert.equal(openLevels([3, 0, 2], 5), 5);
+assert.equal(openLevels([1], 30), 2, "bir bölüm bir bölüm açar");
+assert.equal(openLevels([3, 0, 2], 5), 4);
+assert.equal(openLevels([3, 3, 3], 3), 3);
 assert.deepEqual(parseLevels([1, "x", 9, 3]), [1, 0, 0, 3]);
 const once = addDailyStars(parseBonus("bozuk"), "2026-12-28", 2);
 assert.equal(addDailyStars(once, "2026-12-28", 3).total, 3);
 assert.equal(addDailyStars(once, "2026-12-28", 1).total, 2);
 assert.equal(addDailyStars(once, "2026-12-29", 1).total, 3);
-assert.deepEqual([starsFor(5, 5, 7), starsFor(7, 5, 7), starsFor(8, 5, 7)], [3, 2, 1]);
+assert.deepEqual([5, 7, 8].map((value) => starsFor(value, { three: 5, two: 7, text: String })), [3, 2, 1]);
 
 function winVersus<S, M>(rules: VersusRules<S, M>, key: string) {
   // Rakip kadar güçlü oynayan oyuncu, birkaç denemede kazanabilmelidir.
@@ -117,7 +119,6 @@ for (const [slug, finish] of Object.entries(games)) {
     const result = finish(levelKey(level));
     slowest = Math.max(slowest, performance.now() - startedAt);
     assert.ok(result, `${slug} ${level}. bölüm bitirilemedi`);
-    assert.ok(result.goal.length > 0 && result.goal.length < 40);
     stars.push(result.stars);
   }
   console.log(`${slug}: ${count} bölüm bitti, bilgisayarın yıldızları ${stars.join("")} (toplam ${sum(stars)}), en yavaş ${slowest.toFixed(0)} ms.`);

@@ -1,6 +1,6 @@
 import type { DayKey } from "../../lib/day.ts";
 import { DailySession, type GameResult } from "../../lib/session.ts";
-import { starsFor } from "../../lib/stars.ts";
+import { starsFor, type Goals } from "../../lib/stars.ts";
 import {
   applyMove, createPuzzle, getMove, isSolved, solve, undoMove, usefulMoves, type Move, type Tubes,
 } from "./rules.ts";
@@ -12,6 +12,7 @@ export type SavedProgress = { day: DayKey; moves: [from: number, to: number][] }
 export class Session extends DailySession<SessionStatus, SessionEvent> {
   readonly initial: Tubes;
   tubes: Tubes;
+  private readonly best: number;
   status: SessionStatus;
   private history: Move[] = [];
   private touched = false;
@@ -19,6 +20,7 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
   constructor(day: DayKey, saved: unknown = null) {
     super(day);
     this.initial = createPuzzle(day);
+    this.best = solve(this.initial)!.length;
     this.tubes = this.initial;
     this.replay(saved);
     this.status = this.computeStatus();
@@ -48,17 +50,19 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
     this.emit({ type: "restart" });
   }
 
+  get goals(): Goals {
+    return { three: Math.ceil(this.best * 1.25) + 1, two: Math.ceil(this.best * 1.8) + 2, text: (limit) => `En çok ${limit} hamle` };
+  }
+
   result(): GameResult | null {
     if (!isSolved(this.tubes)) return null;
     const moves = this.history.length;
-    const best = solve(this.initial)!.length;
     return {
       day: this.day,
       score: moves,
       scoreLabel: "Hamle",
       summary: `${moves} hamlede bitirdim`,
-      stars: starsFor(moves, best, best * 1.4),
-      goal: `En çok ${best} hamlede bitir`,
+      stars: starsFor(moves, this.goals),
     };
   }
 

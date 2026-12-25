@@ -1,4 +1,3 @@
-import { starsFor } from "../../lib/stars.ts";
 import type { Level, Side, VersusRules } from "../../lib/versus.ts";
 
 /**
@@ -116,7 +115,8 @@ export const rules: VersusRules<State, Move> = {
     score: `${pits[6]}-${TOTAL - pits[6]}`,
     scoreLabel: "Taş",
     summary: `bilgisayarı ${pits[6]}-${TOTAL - pits[6]} yendim`,
-    stars: starsFor(TOTAL - pits[6], 18, 22),
-    goal: "En az 30 taş topla",
+    value: TOTAL - pits[6],
   }),
+  // Değer rakibin taşıdır; çocuğa kendi taşı söylenir.
+  goals: { three: 20, two: 22, text: (limit) => `En az ${TOTAL - limit} taş` },
 };

@@ -39,7 +39,7 @@ export function LevelMap({ levels, count, current, next, onPick }: Props) {
           );
         })}
       </ol>
-      {open < count && <p className="mt-2 text-center">Bir bölüm bitir, yenileri açılsın!</p>}
+      {open < count && <p className="mt-2 text-center">Sıradaki bölümü bitir, yenisi açılsın!</p>}
     </section>
   );
 }

@@ -2,6 +2,7 @@ import type { DayKey } from "./day.ts";
 import { difficulty } from "./level.ts";
 import { createRandom, dailySeed } from "./random.ts";
 import { DailySession, type GameResult } from "./session.ts";
+import { starsFor, type Goals } from "./stars.ts";
 
 /** 0 başlayan oyuncudur; bilgisayara karşı oyunda hep insandır. */
 export type Side = 0 | 1;
@@ -15,7 +16,9 @@ export type VersusRules<State, Move> = {
   winner: (state: State) => Side | "draw" | null;
   choose: (state: State, level: Level, random: () => number) => Move;
   /** Kazanan insan için paylaşım cümlesi ve sayısı. */
-  victory: (state: State, moveCount: number) => Pick<GameResult, "score" | "scoreLabel" | "summary" | "stars" | "goal">;
+  victory: (state: State, moveCount: number) => Pick<GameResult, "score" | "scoreLabel" | "summary"> & { value: number };
+  /** victory içindeki value için yıldız sınırları */
+  goals: Goals;
 };
 
 export type VersusStatus = {
@@ -80,10 +83,15 @@ export class VersusSession<State, Move> extends DailySession<VersusStatus, Versu
     return { day: this.day, mode: this.mode, moves: this.moves };
   }
 
+  get goals(): Goals | null {
+    return this.mode === "computer" ? this.rules.goals : null;
+  }
+
   /** Günün hedefi, bilgisayarı bir kez yenmektir. */
   result(): GameResult | null {
     if (this.mode !== "computer" || this.rules.winner(this.state) !== 0) return null;
-    return { day: this.day, title: "Kazandın", ...this.rules.victory(this.state, this.moves.length) };
+    const { value, ...victory } = this.rules.victory(this.state, this.moves.length);
+    return { day: this.day, title: "Kazandın", ...victory, stars: starsFor(value, this.rules.goals) };
   }
 
   private advance(move: Move): boolean {

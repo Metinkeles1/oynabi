@@ -1,6 +1,6 @@
 import type { DayKey } from "../../lib/day.ts";
 import { DailySession, type GameResult } from "../../lib/session.ts";
-import { starsFor } from "../../lib/stars.ts";
+import { starsFor, type Goals } from "../../lib/stars.ts";
 import { createPuzzle, place, placements, startState, type Placed, type Placement, type Puzzle, type State } from "./rules.ts";
 
 export type SessionEvent = { type: "place"; placed: Placed } | { type: "reset" };
@@ -45,18 +45,21 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
     return { day: this.day, moves: this.moves.map(({ slot, cell }) => [slot, cell]) };
   }
 
+  get goals(): Goals {
+    const { goal } = this.puzzle;
+    return { three: goal * 4 + 2, two: goal * 6 + 3, text: (limit) => `En çok ${limit} parça` };
+  }
+
   result(): GameResult | null {
     if (this.state.lines < this.puzzle.goal) return null;
     const pieces = this.moves.length;
-    const best = this.puzzle.goal * 3 + 2;
     return {
       day: this.day,
       title: "Hedef tamam",
       score: pieces,
       scoreLabel: "Parça",
       summary: `${this.puzzle.goal} çizgiyi ${pieces} parçayla temizledim`,
-      stars: starsFor(pieces, best, best * 1.3),
-      goal: `En çok ${best} parçayla bitir`,
+      stars: starsFor(pieces, this.goals),
     };
   }
 

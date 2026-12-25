@@ -1,5 +1,5 @@
 import type { DayKey } from "./day.ts";
-import type { Stars } from "./stars.ts";
+import type { Goals, Stars } from "./stars.ts";
 
 /** summary, "28 hamlede bitirdim" gibi paylaşılacak kısa cümledir. */
 export type GameResult = {
@@ -9,8 +9,6 @@ export type GameResult = {
   scoreLabel: string;
   summary: string;
   stars: Stars;
-  /** Üç yıldız için ne gerektiği; çocuğun okuyacağı kısa cümle. */
-  goal: string;
   /** Paylaşım metninin altına eklenen satırlar. */
   details?: string;
   /** Aynı gün yeniden oynanınca küçük olan sonuç kalır; yoksa ilk sonuç geçerlidir. */
@@ -21,6 +19,8 @@ export type GameResult = {
 export abstract class DailySession<Status, Event> {
   readonly day: DayKey;
   abstract status: Status;
+  /** Oyun sırasında da gösterilen yıldız sınırları; yıldız verilmeyen oyunda null. */
+  abstract get goals(): Goals | null;
   private listeners = new Set<(event: Event) => void>();
 
   constructor(day: DayKey) {

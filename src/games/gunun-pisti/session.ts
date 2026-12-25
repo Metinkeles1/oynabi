@@ -1,6 +1,6 @@
 import type { DayKey } from "../../lib/day.ts";
 import { DailySession, type GameResult } from "../../lib/session.ts";
-import { starsFor } from "../../lib/stars.ts";
+import { starsFor, type Goals } from "../../lib/stars.ts";
 import {
   RECORD_EVERY, STEP, advance, createTrack, formatSeconds, record, startCar,
   type Car, type Run, type Steer, type Track,
@@ -97,6 +97,11 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
     return { day: this.day, best: this.best, finished: this.phase === "finished" };
   }
 
+  get goals(): Goals {
+    const rival = this.track.rival.seconds;
+    return { three: rival, two: rival * 1.35, text: (limit) => `En çok ${formatSeconds(limit)} saniye` };
+  }
+
   result(): GameResult | null {
     if (this.phase !== "finished" || this.last === null) return null;
     const time = formatSeconds(this.last);
@@ -108,8 +113,7 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
       score: time,
       scoreLabel: "En iyi tur",
       summary: `günün pistini ${time} saniyede bitirdim${won ? ", rakibi geçtim" : ""}`,
-      stars: starsFor(this.last, rival, rival * 1.15),
-      goal: `Mavi arabayı geç (${formatSeconds(rival)})`,
+      stars: starsFor(this.last, this.goals),
       rank: this.last,
     };
   }

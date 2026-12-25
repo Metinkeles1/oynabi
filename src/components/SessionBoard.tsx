@@ -8,6 +8,7 @@ import { writeStored } from "@/lib/storage";
 import { BoardLoading, LoadingMarbles } from "./BoardLoading";
 import { useGameShell } from "./GameShell";
 import { ResultPanel } from "./ResultPanel";
+import { StarRow } from "./Stars";
 
 /** Açık olan bölümü veya günün oyununu kurar. Gece yarısı oynayan bitirebilsin diye gün kendiliğinden değişmez. */
 export function Playing({ children }: { children: (key: DayKey) => ReactNode }) {
@@ -111,7 +112,7 @@ export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
             Oyun yüklenemedi. Bağlantını kontrol edip sayfayı yenile.
           </p>
         )}
-        {loading === "ready" && showResult && result && <ResultPanel result={result} replay={replay} onClose={() => setShowResult(false)} />}
+        {loading === "ready" && showResult && result && <ResultPanel result={result} goals={session.goals} replay={replay} onClose={() => setShowResult(false)} />}
         {loading === "ready" && currentNotice && (
           <section aria-label="Oyun sonu" className="result-panel notice-panel">
             <div className="result-leaf pb-4">
@@ -126,6 +127,16 @@ export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
           </section>
         )}
       </div>
+      {session.goals && (
+        <ul aria-label="Yıldız hedefleri" className="mt-3 flex flex-wrap justify-center gap-x-5 gap-y-1 text-sm font-bold">
+          {([3, 2] as const).map((stars) => (
+            <li key={stars} className="flex items-center gap-1.5 whitespace-nowrap">
+              <StarRow stars={stars} className="size-4" />
+              {session.goals!.text(stars === 3 ? session.goals!.three : session.goals!.two)}
+            </li>
+          ))}
+        </ul>
+      )}
       {finished && !showResult && level !== null && level < levelCount && (
         <button type="button" className="button mt-3 w-full" onClick={() => open(levelKey(level + 1))}>
           Sonraki bölüm

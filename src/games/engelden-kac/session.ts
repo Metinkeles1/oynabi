@@ -1,6 +1,6 @@
 import type { DayKey } from "../../lib/day.ts";
 import { DailySession, type GameResult } from "../../lib/session.ts";
-import { starsFor } from "../../lib/stars.ts";
+import { starsFor, type Goals } from "../../lib/stars.ts";
 import { SECTIONS, STEP, advance, createCourse, hits, jump, startRunner, type Course, type Runner } from "./rules.ts";
 
 export type Phase = "ready" | "running" | "crashed" | "finished";
@@ -77,6 +77,10 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
     return { day: this.day, attempt: this.attempt, section: this.section, finished: this.phase === "finished" };
   }
 
+  get goals(): Goals {
+    return { three: 1, two: 4, text: (limit) => `En çok ${limit} çarpma` };
+  }
+
   result(): GameResult | null {
     if (this.phase !== "finished") return null;
     const summary =
@@ -87,8 +91,7 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
       score: this.attempt,
       scoreLabel: "Deneme",
       summary,
-      stars: starsFor(this.attempt, 1, 3),
-      goal: "Hiç çarpmadan bitir",
+      stars: starsFor(this.attempt - 1, this.goals),
       rank: this.attempt,
     };
   }

@@ -1,4 +1,3 @@
-import { starsFor } from "../../lib/stars.ts";
 import type { Level, Side, VersusRules } from "../../lib/versus.ts";
 
 /** 24 noktanın 7x7 ızgaradaki yerleri; dıştan içe üç kare, her birinde sol üstten saat yönünde. */
@@ -161,7 +160,8 @@ export const rules: VersusRules<State, Move> = {
     const moves = Math.ceil(moveCount / 2);
     return {
       score: moves, scoreLabel: "Hamle", summary: `bilgisayarı ${moves} hamlede yendim`,
-      stars: starsFor(moves, 18, 26), goal: "En çok 18 hamlede kazan",
+      value: moves,
     };
   },
+  goals: { three: 24, two: 34, text: (limit) => `En çok ${limit} hamle` },
 };

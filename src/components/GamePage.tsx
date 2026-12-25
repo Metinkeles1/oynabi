@@ -78,7 +78,7 @@ export function GamePage({ game, rules, tips, questions }: Props) {
               <h3>Yıldızlar ne işe yarar?</h3>
               <p>
                 {game.levels} bölümün her birinde en çok üç yıldız vardır. Yıldız topladıkça oyunlarda yanında
-                duran yeni arkadaşlar açılır. Takılırsan sonraki bölümlere geçebilirsin.
+                duran yeni arkadaşlar açılır. Bir bölümü tek yıldızla bitirsen bile sonraki bölüm açılır.
               </p>
               <h3>Üye olmam gerekiyor mu?</h3>
               <p>

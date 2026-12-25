@@ -1,6 +1,6 @@
 import type { DayKey } from "../../lib/day.ts";
 import { DailySession, type GameResult } from "../../lib/session.ts";
-import { starsFor } from "../../lib/stars.ts";
+import { starsFor, type Goals } from "../../lib/stars.ts";
 import {
   SECTIONS, STEP, advance, canHeight, createRoad, startCar, touches,
   type Car, type Pedals, type Road,
@@ -96,6 +96,15 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
     return { day: this.day, section: this.section, collected: [...this.collected], finished: this.phase === "finished" };
   }
 
+  get goals(): Goals {
+    const { total } = this.status;
+    return {
+      three: Math.floor(total * 0.2),
+      two: Math.floor(total * 0.5),
+      text: (missed) => `En az ${total - missed} bilye`,
+    };
+  }
+
   result(): GameResult | null {
     if (this.phase !== "finished") return null;
     const { collected, total } = this.status;
@@ -105,8 +114,7 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
       score: `${collected}/${total}`,
       scoreLabel: "Bilye",
       summary: `tepe yolunu ${collected}/${total} bilyeyle bitirdim`,
-      stars: starsFor(total - collected, 0, 4),
-      goal: `${total} bilyenin hepsini topla`,
+      stars: starsFor(total - collected, this.goals),
       rank: total - collected,
     };
   }
