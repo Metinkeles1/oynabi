@@ -1,6 +1,7 @@
 "use client";
 
 import { describeDay, weekOf } from "@/lib/day";
+import { weekScript } from "@/lib/dateScript";
 import { useStoredList } from "@/lib/storage";
 import { parseHistory, streakFromDays } from "@/lib/streak";
 import { useToday } from "@/lib/useToday";
@@ -34,7 +35,9 @@ export function WeekStrip({ slugs }: { slugs: string[] }) {
               <span className={`block text-sm ${index === 6 ? "" : "text-ink-soft"} ${isToday ? "font-bold" : ""}`}>
                 {label}
               </span>
-              <span className="block min-h-9 font-display text-3xl leading-9">{key && describeDay(key).day}</span>
+              <span data-fill={index} suppressHydrationWarning className="block min-h-9 font-display text-3xl leading-9">
+                {key ? `${describeDay(key).day}` : " "}
+              </span>
               {done && (
                 <svg viewBox="0 0 40 40" className="absolute inset-x-0 bottom-0.5 mx-auto size-12 text-blue" fill="none" aria-hidden="true">
                   <path d="M27 7C15 3 5 10 5 21c0 9 8 14 17 13 9-1 14-8 13-16C34 9 25 5 16 7" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
@@ -45,6 +48,7 @@ export function WeekStrip({ slugs }: { slugs: string[] }) {
           );
         })}
       </ol>
+      {!today && <script dangerouslySetInnerHTML={{ __html: weekScript() }} />}
       <p className="mt-2 text-ink-soft">{note}</p>
     </div>
   );

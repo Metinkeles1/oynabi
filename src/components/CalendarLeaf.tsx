@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import { dayNumber, describeDay } from "@/lib/day";
+import { leafScript } from "@/lib/dateScript";
 import { useToday } from "@/lib/useToday";
 import { MarbleIcon } from "./MarbleIcon";
 
 type Props = { games: { name: string; tagline: string; href: string }[] };
+
+// Boş yerler, betiğin yazdığı metni React silmesin diye tek boşlukla başlar.
+const EMPTY = " ";
 
 /** Günün yaprağı. Takvimde her gün sıradaki oyun durur. */
 export function CalendarLeaf({ games }: Props) {
@@ -19,10 +23,16 @@ export function CalendarLeaf({ games }: Props) {
       <div className="calendar-binding" />
       <div className="torn-stub h-3 bg-paper-under" />
       <div className="-mt-1.5 bg-paper px-6 pb-6 pt-5 text-center">
-        <time dateTime={today ?? undefined} className={`block font-display ${dateColor}`}>
-          <span className="block min-h-8 text-2xl leading-8">{date && `${date.month} ${date.year}`}</span>
-          <span className="block h-[9.5rem] text-[12rem] leading-[9.5rem]">{date?.day}</span>
-          <span className="mt-2 block min-h-10 text-4xl leading-10">{date?.weekday}</span>
+        <time data-fill="date" suppressHydrationWarning dateTime={today ?? undefined} className={`block font-display ${dateColor}`}>
+          <span data-fill="month" suppressHydrationWarning className="block min-h-8 text-2xl leading-8">
+            {date ? `${date.month} ${date.year}` : EMPTY}
+          </span>
+          <span data-fill="day" suppressHydrationWarning className="block h-[9.5rem] text-[12rem] leading-[9.5rem]">
+            {date ? `${date.day}` : EMPTY}
+          </span>
+          <span data-fill="weekday" suppressHydrationWarning className="mt-2 block min-h-10 text-4xl leading-10">
+            {date?.weekday ?? EMPTY}
+          </span>
         </time>
 
         <div className="mt-4 flex justify-center gap-1.5">
@@ -34,11 +44,16 @@ export function CalendarLeaf({ games }: Props) {
         </div>
         <div className="perforation mb-5" />
 
-        <h2 className="min-h-9 font-display text-4xl leading-none">{game?.name}</h2>
-        <p className="mx-auto mb-5 mt-2 min-h-12 max-w-[26ch] text-balance text-ink-soft">{game?.tagline}</p>
-        <Link href={game?.href ?? games[0].href} className="button w-full">
+        <h2 data-fill="name" suppressHydrationWarning className="min-h-9 font-display text-4xl leading-none">
+          {game?.name ?? EMPTY}
+        </h2>
+        <p data-fill="tagline" suppressHydrationWarning className="mx-auto mb-5 mt-2 min-h-12 max-w-[26ch] text-balance text-ink-soft">
+          {game?.tagline ?? EMPTY}
+        </p>
+        <Link data-fill="link" suppressHydrationWarning href={game?.href ?? games[0].href} className="button w-full">
           Günün oyununu oyna
         </Link>
+        {!today && <script dangerouslySetInnerHTML={{ __html: leafScript(games) }} />}
       </div>
     </section>
   );

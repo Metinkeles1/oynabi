@@ -10,12 +10,12 @@ const istanbulDate = new Intl.DateTimeFormat("en-US", {
   day: "2-digit",
 });
 
-const MONTHS = [
+export const MONTHS = [
   "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran",
   "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık",
 ];
 
-const WEEKDAYS = [
+export const WEEKDAYS = [
   "Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi",
 ];
 
