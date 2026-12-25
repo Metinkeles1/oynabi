@@ -83,7 +83,8 @@ export function GameShell({ slug, name, category, howToPlay, details, children }
           <h1 className="font-display text-4xl leading-none sm:text-5xl">{name}</h1>
           <div className="flex shrink-0 items-center">
             <p className="whitespace-nowrap text-ink-soft">
-              Seri: <strong className="text-ink">{streak} gün</strong>
+              <span className="max-[374px]:sr-only">Seri: </span>
+              <strong className="text-ink">{streak} gün</strong>
             </p>
             <MusicToggle today={today} category={category} />
             <SoundToggle />
