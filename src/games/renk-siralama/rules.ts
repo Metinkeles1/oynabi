@@ -1,4 +1,5 @@
-import { dayNumber, describeDay, type DayKey } from "../../lib/day.ts";
+import { describeDay, type DayKey } from "../../lib/day.ts";
+import { createRandom, dailySeed } from "../../lib/random.ts";
 
 export const CAPACITY = 4;
 export const EMPTY_TUBES = 2;
@@ -99,18 +100,6 @@ export function solve(start: Tubes, stateLimit = 20_000): Move[] | null {
   return null;
 }
 
-/** mulberry32: aynı tohum her cihazda aynı sayıları verir. */
-function createRandom(seed: number): () => number {
-  let state = seed >>> 0;
-  return () => {
-    state = (state + 0x6d2b79f5) >>> 0;
-    let t = state;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296;
-  };
-}
-
 function deal(colors: number, random: () => number): Tubes {
   const balls = Array.from({ length: colors * CAPACITY }, (_, i) => Math.floor(i / CAPACITY));
   for (let i = balls.length - 1; i > 0; i--) {
@@ -124,7 +113,7 @@ function deal(colors: number, random: () => number): Tubes {
 
 /** Günün bölümü. Çözülemeyen veya hazır biten tüp içeren dağıtımlar atlanır. */
 export function createPuzzle(day: DayKey): Tubes {
-  const random = createRandom(Math.imul(dayNumber(day), 0x9e3779b1));
+  const random = createRandom(dailySeed(day));
   const colors = colorCount(day);
   for (;;) {
     const tubes = deal(colors, random);

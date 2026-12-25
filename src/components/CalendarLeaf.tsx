@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { describeDay } from "@/lib/day";
+import { dayNumber, describeDay } from "@/lib/day";
 import { useToday } from "@/lib/useToday";
 import { MarbleIcon } from "./MarbleIcon";
 
-type Props = { name: string; tagline: string; href: string };
+type Props = { games: { name: string; tagline: string; href: string }[] };
 
-export function CalendarLeaf({ name, tagline, href }: Props) {
+/** Günün yaprağı. Takvimde her gün sıradaki oyun durur. */
+export function CalendarLeaf({ games }: Props) {
   const today = useToday();
   const date = today ? describeDay(today) : null;
+  const game = today ? games[dayNumber(today) % games.length] : null;
   const dateColor = date?.isSunday ? "text-red" : "text-ink";
 
   return (
@@ -32,10 +34,10 @@ export function CalendarLeaf({ name, tagline, href }: Props) {
         </div>
         <div className="perforation mb-5" />
 
-        <h1 className="font-display text-4xl leading-none">{name}</h1>
-        <p className="mx-auto mb-5 mt-2 max-w-[26ch] text-balance text-ink-soft">{tagline}</p>
-        <Link href={href} className="button w-full">
-          Bugünün bölümünü oyna
+        <h2 className="min-h-9 font-display text-4xl leading-none">{game?.name}</h2>
+        <p className="mx-auto mb-5 mt-2 min-h-12 max-w-[26ch] text-balance text-ink-soft">{game?.tagline}</p>
+        <Link href={game?.href ?? games[0].href} className="button w-full">
+          Günün oyununu oyna
         </Link>
       </div>
     </section>

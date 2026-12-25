@@ -24,6 +24,16 @@ export function addToHistory(history: DayKey[], day: DayKey): DayKey[] {
   return history.includes(day) ? history : [...history, day].slice(-400);
 }
 
+/** Bitirilen günlere bakarak bugün veya dün biten kesintisiz gün sayısı. */
+export function streakFromDays(days: Iterable<DayKey>, today: DayKey): number {
+  const done = new Set([...days].map(dayNumber));
+  let day = dayNumber(today);
+  if (!done.has(day)) day--;
+  let count = 0;
+  while (done.has(day - count)) count++;
+  return count;
+}
+
 export function parseStreak(value: unknown): StreakRecord | null {
   if (typeof value !== "object" || value === null) return null;
   const { count, lastDay } = value as Partial<StreakRecord>;

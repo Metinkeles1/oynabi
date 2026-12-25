@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import { playSound, vibrate } from "@/lib/sound";
+import { startGame, type Point } from "../kit";
 import { marbles } from "./marbles";
 import { CAPACITY, isTubeComplete, solve, type Move } from "./rules";
 import type { Session, SessionEvent } from "./session";
@@ -14,7 +15,6 @@ const LAND_MS = RISE_MS + SLIDE_MS + DROP_MS;
 
 const DEPTH = { tube: 0, ball: 1, reflection: 2, cork: 3, moving: 4, effect: 5 };
 
-type Point = { x: number; y: number };
 type Step = Point & { duration: number; ease: string };
 type Layout = { ball: number; tubes: Point[]; cellWidth: number; cellHeight: number };
 type TubeView = {
@@ -357,36 +357,5 @@ class ColorSortScene extends Phaser.Scene {
   }
 }
 
-/** Tuval, ekranın gerçek piksel sayısında çizilir; yazı ve kenarlar bulanık olmaz. */
-export function createGame(parent: HTMLElement, session: Session, showLesson: boolean): () => void {
-  const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 3);
-  const measure = () => ({
-    width: Math.max(1, Math.round(parent.clientWidth * pixelRatio())),
-    height: Math.max(1, Math.round(parent.clientHeight * pixelRatio())),
-  });
-
-  const game = new Phaser.Game({
-    // WebGL açılışı orta seviye telefonda sayfayı kilitler; bu sahneye Canvas yeter.
-    type: Phaser.CANVAS,
-    parent,
-    transparent: true,
-    banner: false,
-    audio: { noAudio: true },
-    scale: { mode: Phaser.Scale.NONE, ...measure(), zoom: 1 / pixelRatio() },
-    input: { keyboard: false, mouse: false, touch: false, gamepad: false },
-    scene: new ColorSortScene(session, showLesson),
-  });
-
-  const observer = new ResizeObserver(() => {
-    const { width, height } = measure();
-    if (!game.isBooted || (width === game.scale.width && height === game.scale.height)) return;
-    game.scale.setZoom(1 / pixelRatio());
-    game.scale.resize(width, height);
-  });
-  observer.observe(parent);
-
-  return () => {
-    observer.disconnect();
-    game.destroy(true);
-  };
-}
+export const createGame = (parent: HTMLElement, session: Session, showLesson: boolean) =>
+  startGame(parent, new ColorSortScene(session, showLesson));

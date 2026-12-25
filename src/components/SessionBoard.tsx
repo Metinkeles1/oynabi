@@ -1,0 +1,137 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { dayKey, type DayKey } from "@/lib/day";
+import type { DailySession } from "@/lib/session";
+import { writeStored } from "@/lib/storage";
+import { LoadingMarbles } from "./BoardLoading";
+import { useGameShell } from "./GameShell";
+import { ResultPanel } from "./ResultPanel";
+
+/** Gece yarısı oynayan kişi bölümünü bitirebilsin diye gün kendiliğinden değişmez. */
+export function Daily({ children }: { children: (day: DayKey) => ReactNode }) {
+  const [day, setDay] = useState<DayKey>(() => dayKey());
+  const { today } = useGameShell();
+  return (
+    <>
+      {children(day)}
+      {today && today !== day && (
+        <button type="button" className="button mt-3 w-full" onClick={() => setDay(today)}>
+          Yeni günün bölümüne geç
+        </button>
+      )}
+    </>
+  );
+}
+
+export type StartScene = (parent: HTMLElement) => () => void;
+export type Notice = { title: string; text: string; action?: { label: string; run: () => void } };
+
+type Props<Status, Event> = {
+  slug: string;
+  session: DailySession<Status, Event>;
+  /** Phaser sahnesini ayrı dosyadan getirir. */
+  load: () => Promise<StartScene>;
+  label: string;
+  /** Sürükleme isteyen oyunlarda tahtanın üstünden sayfa kaydırılmaz. */
+  drag?: boolean;
+  /** Klavyeli oyunlar daha yüksek tahta ister. */
+  tall?: boolean;
+  /** Konfeti görülsün diye sonuç biraz bekler. */
+  resultDelay?: number;
+  message: (status: Status) => string;
+  controls?: (status: Status) => ReactNode;
+  /** Oyun kaybedilince tahtanın üstünde çıkan kutu. */
+  notice?: (status: Status) => Notice | null;
+};
+
+export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
+  const { slug, session, label, drag, tall, resultDelay = 2200, message, controls, notice } = props;
+  const parentRef = useRef<HTMLDivElement>(null);
+  const [load] = useState(() => props.load);
+  const [loading, setLoading] = useState<"waiting" | "ready" | "failed">("waiting");
+  const [showResult, setShowResult] = useState(() => session.result() !== null);
+  const status = useSyncExternalStore(session.subscribe, session.getStatus);
+  const { complete } = useGameShell();
+  const finished = session.result() !== null;
+  const currentNotice = notice?.(status);
+
+  // Phaser ayrı iner ve ayrı bir görevde açılır; sayfa bu sırada dokunmaya cevap verir.
+  useEffect(() => {
+    let active = true;
+    let stopGame: (() => void) | undefined;
+    load()
+      .then(async (start) => {
+        await new Promise((resolve) => window.setTimeout(resolve, 0));
+        if (!active) return;
+        stopGame = start(parentRef.current!);
+        setLoading("ready");
+      })
+      .catch(() => active && setLoading("failed"));
+    return () => {
+      active = false;
+      stopGame?.();
+    };
+  }, [load]);
+
+  useEffect(() => {
+    let timer = 0;
+    let wasFinished = session.result() !== null;
+    const unsubscribe = session.subscribe(() => {
+      writeStored(`${slug}:progress`, session.save());
+      const result = session.result();
+      if (!result) {
+        window.clearTimeout(timer);
+        setShowResult(false);
+      } else if (!wasFinished) {
+        complete(result);
+        const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        timer = window.setTimeout(() => setShowResult(true), calm ? 0 : resultDelay);
+      }
+      wasFinished = result !== null;
+    });
+    return () => {
+      window.clearTimeout(timer);
+      unsubscribe();
+    };
+  }, [session, complete, slug, resultDelay]);
+
+  return (
+    <>
+      <div className="game-board" data-drag={drag || undefined} data-tall={tall || undefined}>
+        <div ref={parentRef} role="img" aria-label={label} className="absolute inset-0" />
+        {loading === "waiting" && <LoadingMarbles />}
+        {loading === "failed" && (
+          <p role="alert" className="absolute inset-0 grid place-items-center p-6 text-center">
+            Oyun yüklenemedi. Bağlantını kontrol edip sayfayı yenile.
+          </p>
+        )}
+        {loading === "ready" && showResult && <ResultPanel onClose={() => setShowResult(false)} />}
+        {loading === "ready" && currentNotice && (
+          <section aria-label="Oyun sonu" className="result-panel notice-panel">
+            <div className="result-leaf pb-4">
+              <h2 className="font-display text-3xl leading-none">{currentNotice.title}</h2>
+              <p className="mt-2 text-ink-soft">{currentNotice.text}</p>
+              {currentNotice.action && (
+                <button type="button" className="button mt-4 w-full" onClick={currentNotice.action.run}>
+                  {currentNotice.action.label}
+                </button>
+              )}
+            </div>
+          </section>
+        )}
+      </div>
+      <div className="mt-3 flex min-h-12 flex-wrap items-center gap-2">
+        {finished && (
+          <button type="button" className="button-quiet" onClick={() => setShowResult(true)} disabled={showResult}>
+            Sonucu gör
+          </button>
+        )}
+        {controls?.(status)}
+        <p role="status" className="ml-auto text-right font-bold leading-tight">
+          {message(status)}
+        </p>
+      </div>
+    </>
+  );
+}

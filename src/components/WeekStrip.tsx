@@ -1,23 +1,22 @@
 "use client";
 
 import { describeDay, weekOf } from "@/lib/day";
-import { useStored } from "@/lib/storage";
-import { currentStreak, parseHistory, parseStreak } from "@/lib/streak";
+import { useStoredList } from "@/lib/storage";
+import { parseHistory, streakFromDays } from "@/lib/streak";
 import { useToday } from "@/lib/useToday";
 
 const SHORT_WEEKDAYS = ["Pzt", "Sal", "Çar", "Per", "Cum", "Cmt", "Paz"];
 
-/** Bu haftanın takvimi. Bitirilen günler, duvar takvimindeki gibi kalemle daire içine alınır. */
-export function WeekStrip({ slug }: { slug: string }) {
+/** Bu haftanın takvimi. En az bir oyunu bitirilen günler, duvar takvimindeki gibi kalemle daire içine alınır. */
+export function WeekStrip({ slugs }: { slugs: string[] }) {
   const today = useToday();
-  const history = parseHistory(useStored(`${slug}:history`));
-  const record = parseStreak(useStored(`${slug}:streak`));
-  const streak = today ? currentStreak(record, today) : 0;
+  const history = useStoredList(slugs.map((slug) => `${slug}:history`)).flatMap(parseHistory);
+  const streak = today ? streakFromDays(history, today) : 0;
   const days = today ? weekOf(today) : null;
 
-  let note = "Bugünün bölümünü bitir, serin başlasın.";
+  let note = "Bugün bir oyunu bitir, serin başlasın.";
   if (today && history.includes(today)) note = `Bugün tamam. Serin ${streak} gün.`;
-  else if (streak > 0) note = `Serin ${streak} gün. Bugünü bitirirsen ${streak + 1} olur.`;
+  else if (streak > 0) note = `Serin ${streak} gün. Bugün bir oyunu bitirirsen ${streak + 1} olur.`;
 
   return (
     <div>

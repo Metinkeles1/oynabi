@@ -1,0 +1,223 @@
+import * as Phaser from "phaser";
+
+export type Point = { x: number; y: number };
+type Theme = Record<"ground" | "paper" | "paperUnder" | "ink" | "inkSoft" | "red" | "blue" | "onBlue", string>;
+type TextOptions = { color?: string; display?: boolean };
+
+export const toNumber = (css: string) => Phaser.Display.Color.HexStringToColor(css).color;
+
+/** Bütün sahnelerin ortak işleri: tema, yazı, ekran boyu değişimi, dokunma ve temizlik. */
+export abstract class BoardScene extends Phaser.Scene {
+  protected theme!: Theme;
+  private fonts!: { sans: string; display: string };
+  private reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  private darkMode = window.matchMedia("(prefers-color-scheme: dark)");
+  private cleanUps: (() => void)[] = [];
+
+  /** Tahtayı oturumdaki duruma göre baştan ve animasyonsuz kurar. */
+  protected abstract build(): void;
+
+  /** Sahne açılınca bir kez çalışır; dinleyiciler burada bağlanır. */
+  protected abstract start(): void;
+
+  protected get calm() {
+    return this.reducedMotion.matches;
+  }
+
+  create() {
+    this.rebuild();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.rebuild);
+    this.darkMode.addEventListener("change", this.rebuild);
+    this.onCleanUp(() => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.rebuild);
+      this.darkMode.removeEventListener("change", this.rebuild);
+    });
+    this.start();
+    const cleanUp = () => {
+      for (const run of this.cleanUps.splice(0)) run();
+    };
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanUp);
+    this.events.once(Phaser.Scenes.Events.DESTROY, cleanUp);
+  }
+
+  protected rebuild = () => {
+    this.tweens.killAll();
+    this.time.removeAllEvents();
+    this.children.removeAll(true);
+    const css = getComputedStyle(document.documentElement);
+    const read = (name: string) => css.getPropertyValue(name).trim();
+    this.theme = {
+      ground: read("--ground"),
+      paper: read("--paper"),
+      paperUnder: read("--paper-under"),
+      ink: read("--ink"),
+      inkSoft: read("--ink-soft"),
+      red: read("--red"),
+      blue: read("--blue"),
+      onBlue: read("--on-blue"),
+    };
+    this.fonts = {
+      sans: `${read("--font-sans-latin")}, ${read("--font-sans-ext")}, sans-serif`,
+      display: `${read("--font-display-latin")}, ${read("--font-display-ext")}, sans-serif`,
+    };
+    this.build();
+  };
+
+  protected onCleanUp(run: () => void) {
+    this.cleanUps.push(run);
+  }
+
+  /** Tuvaldeki dokunma ve fare olayları, sahne koordinatlarıyla. */
+  protected listen(
+    type: "click" | "pointerdown" | "pointermove" | "pointerup" | "pointercancel",
+    handler: (point: Point, event: PointerEvent) => void,
+  ) {
+    const { canvas } = this.game;
+    const listener = (event: Event) => {
+      const pointer = event as PointerEvent;
+      const box = canvas.getBoundingClientRect();
+      const { zoom } = this.scale;
+      handler({ x: (pointer.clientX - box.left) / zoom, y: (pointer.clientY - box.top) / zoom }, pointer);
+    };
+    canvas.addEventListener(type, listener);
+    this.onCleanUp(() => canvas.removeEventListener(type, listener));
+  }
+
+  /** Düğme veya bağlantı odaktayken tuşlar onlara kalır. */
+  protected listenKeys(handler: (event: KeyboardEvent) => void) {
+    const listener = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if ((event.key === "Enter" || event.key === " ") && (event.target as Element).closest?.("a, button")) return;
+      handler(event);
+    };
+    window.addEventListener("keydown", listener);
+    this.onCleanUp(() => window.removeEventListener("keydown", listener));
+  }
+
+  protected label(x: number, y: number, text: string, size: number, options: TextOptions = {}) {
+    const { color = this.theme.ink, display = true } = options;
+    return this.add
+      .text(x, y, text, {
+        fontFamily: display ? this.fonts.display : this.fonts.sans,
+        fontSize: `${Math.round(size)}px`,
+        fontStyle: display ? "800" : "700",
+        color,
+      })
+      .setOrigin(0.5);
+  }
+
+  /** Doku yoksa çizer; boyut veya renk değişirse yeni ad kullanılır. */
+  protected texture(key: string, width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void) {
+    if (!this.textures.exists(key)) {
+      const texture = this.textures.createCanvas(key, Math.max(2, Math.ceil(width)), Math.max(2, Math.ceil(height)));
+      if (texture) {
+        draw(texture.getContext());
+        texture.refresh();
+      }
+    }
+    return key;
+  }
+
+  /** Düz renkli parlak bilye dokusu. */
+  protected ballTexture(color: string, diameter: number) {
+    const size = Math.max(4, Math.ceil(diameter));
+    return this.texture(`ball-${color}-${size}`, size, size, (ctx) => {
+      ctx.translate(size / 2, size / 2);
+      ctx.scale(size / 2, size / 2);
+      ctx.beginPath();
+      ctx.arc(0, 0, 0.97, 0, Math.PI * 2);
+      ctx.fillStyle = color;
+      ctx.fill();
+      const shade = ctx.createRadialGradient(-0.3, -0.4, 0.1, 0, 0, 1);
+      shade.addColorStop(0, "rgb(255 255 255 / 0.32)");
+      shade.addColorStop(0.5, "rgb(255 255 255 / 0)");
+      shade.addColorStop(0.72, "rgb(0 0 0 / 0)");
+      shade.addColorStop(1, "rgb(0 0 0 / 0.34)");
+      ctx.fillStyle = shade;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(-0.42, -0.6, 0.26, 0.13, -0.6, 0, Math.PI * 2);
+      ctx.fillStyle = "rgb(255 255 255 / 0.75)";
+      ctx.fill();
+    });
+  }
+
+  /** Kabartmalı yuvarlak köşeli kare dokusu. */
+  protected tileTexture(color: string, side: number) {
+    const size = Math.max(4, Math.ceil(side));
+    return this.texture(`tile-${color}-${size}`, size, size, (ctx) => {
+      const radius = size * 0.16;
+      ctx.beginPath();
+      ctx.roundRect(0, 0, size, size, radius);
+      ctx.clip();
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = "rgb(0 0 0 / 0.2)";
+      ctx.fillRect(0, size * 0.88, size, size * 0.12);
+      ctx.fillStyle = "rgb(255 255 255 / 0.28)";
+      ctx.fillRect(0, 0, size, size * 0.1);
+    });
+  }
+
+  /** Takvim kâğıdından kopmuş renkli parçalar yağar. */
+  protected confetti(colors: string[], wait = 0) {
+    if (this.calm) return;
+    const { width, height } = this.scale;
+    const size = Math.min(width, height) * 0.022;
+    for (let i = 0; i < 70; i++) {
+      const scrap = this.add
+        .rectangle(
+          Phaser.Math.Between(0, width),
+          -size,
+          size,
+          size * Phaser.Math.FloatBetween(0.5, 1.4),
+          toNumber(colors[i % colors.length]),
+        )
+        .setDepth(100);
+      this.tweens.add({
+        targets: scrap,
+        x: scrap.x + Phaser.Math.FloatBetween(-0.15, 0.15) * width,
+        y: height + size * 2,
+        angle: Phaser.Math.Between(-540, 540),
+        delay: wait + Phaser.Math.Between(0, 900),
+        duration: Phaser.Math.Between(1200, 2200),
+        ease: "Sine.easeIn",
+        onComplete: () => scrap.destroy(),
+      });
+    }
+  }
+}
+
+/** Tuval, ekranın gerçek piksel sayısında çizilir; yazı ve kenarlar bulanık olmaz. */
+export function startGame(parent: HTMLElement, scene: Phaser.Scene): () => void {
+  const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 3);
+  const measure = () => ({
+    width: Math.max(1, Math.round(parent.clientWidth * pixelRatio())),
+    height: Math.max(1, Math.round(parent.clientHeight * pixelRatio())),
+  });
+
+  const game = new Phaser.Game({
+    // WebGL açılışı orta seviye telefonda sayfayı kilitler; bu sahnelere Canvas yeter.
+    type: Phaser.CANVAS,
+    parent,
+    transparent: true,
+    banner: false,
+    audio: { noAudio: true },
+    scale: { mode: Phaser.Scale.NONE, ...measure(), zoom: 1 / pixelRatio() },
+    input: { keyboard: false, mouse: false, touch: false, gamepad: false },
+    scene,
+  });
+
+  const observer = new ResizeObserver(() => {
+    const { width, height } = measure();
+    if (!game.isBooted || (width === game.scale.width && height === game.scale.height)) return;
+    game.scale.setZoom(1 / pixelRatio());
+    game.scale.resize(width, height);
+  });
+  observer.observe(parent);
+
+  return () => {
+    observer.disconnect();
+    game.destroy(true);
+  };
+}

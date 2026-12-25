@@ -2,13 +2,11 @@
 
 import { createContext, useCallback, useContext, useState, type ReactNode } from "react";
 import { describeDay, type DayKey } from "@/lib/day";
+import type { GameResult } from "@/lib/session";
 import { readStored, useStored, writeStored } from "@/lib/storage";
 import { addToHistory, completeDay, currentStreak, parseHistory, parseStreak } from "@/lib/streak";
 import { useToday } from "@/lib/useToday";
 import { SoundToggle } from "./SoundToggle";
-
-/** summary, "28 hamlede bitirdim" gibi paylaşılacak kısa cümledir. */
-export type GameResult = { day: DayKey; score: number; scoreLabel: string; summary: string };
 
 type Shell = {
   today: DayKey | null;
@@ -60,7 +58,7 @@ export function GameShell({ slug, name, howToPlay, details, children }: Props) {
     if (!result) return;
     const url = window.location.origin + window.location.pathname;
     const { day, month } = describeDay(result.day);
-    const text = `${name}, ${day} ${month}: ${result.summary}. Serim ${streak} gün.`;
+    const text = `${name}, ${day} ${month}: ${result.summary}. Serim ${streak} gün.${result.details ? `\n${result.details}` : ""}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: name, text, url });

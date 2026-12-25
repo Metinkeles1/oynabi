@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { dayKey, dayNumber, describeDay, msUntilNextDay, weekOf } from "../src/lib/day.ts";
-import { addToHistory, completeDay, currentStreak, parseHistory, parseStreak } from "../src/lib/streak.ts";
+import { addToHistory, completeDay, currentStreak, parseHistory, parseStreak, streakFromDays } from "../src/lib/streak.ts";
 
 // Gün, Türkiye saatiyle 00:00'da (UTC 21:00) değişir.
 assert.equal(dayKey(new Date("2026-12-31T20:59:59Z")), "2026-12-31");
@@ -25,6 +25,10 @@ assert.deepEqual(weekOf("2027-01-03"), week);
 assert.deepEqual(addToHistory(["2026-12-30"], "2026-12-31"), ["2026-12-30", "2026-12-31"]);
 assert.deepEqual(addToHistory(["2026-12-31"], "2026-12-31"), ["2026-12-31"]);
 assert.deepEqual(parseHistory({}), []);
+
+assert.equal(streakFromDays(["2026-12-29", "2026-12-30", "2026-12-31"], "2026-12-31"), 3);
+assert.equal(streakFromDays(["2026-12-29", "2026-12-30"], "2026-12-31"), 2, "bugün henüz oynanmadı");
+assert.equal(streakFromDays(["2026-12-29"], "2026-12-31"), 0);
 
 const first = completeDay(null, "2026-12-31");
 assert.deepEqual(first, { count: 1, lastDay: "2026-12-31" });

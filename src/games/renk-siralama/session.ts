@@ -1,43 +1,34 @@
 import type { DayKey } from "../../lib/day.ts";
+import { DailySession, type GameResult } from "../../lib/session.ts";
 import {
   applyMove, createPuzzle, getMove, isSolved, undoMove, usefulMoves, type Move, type Tubes,
 } from "./rules.ts";
 
 export type SessionEvent = { type: "move" | "undo"; move: Move } | { type: "restart" };
-export type SessionStatus = { moveCount: number; solved: boolean; stuck: boolean };
+export type SessionStatus = { moveCount: number; solved: boolean; stuck: boolean; touched: boolean };
 export type SavedProgress = { day: DayKey; moves: [from: number, to: number][] };
 
-/** Bir günün oynanışı. Sahne ve düğmeler aynı oturumu dinler. */
-export class Session {
-  readonly day: DayKey;
+export class Session extends DailySession<SessionStatus, SessionEvent> {
   readonly initial: Tubes;
   tubes: Tubes;
   status: SessionStatus;
   private history: Move[] = [];
-  private listeners = new Set<(event: SessionEvent) => void>();
+  private touched = false;
 
   constructor(day: DayKey, saved: unknown = null) {
-    this.day = day;
+    super(day);
     this.initial = createPuzzle(day);
     this.tubes = this.initial;
     this.replay(saved);
     this.status = this.computeStatus();
   }
 
-  subscribe = (listener: (event: SessionEvent) => void) => {
-    this.listeners.add(listener);
-    return () => {
-      this.listeners.delete(listener);
-    };
-  };
-
-  getStatus = () => this.status;
-
   move(from: number, to: number): boolean {
     const move = getMove(this.tubes, from, to);
     if (!move) return false;
     this.tubes = applyMove(this.tubes, move);
     this.history.push(move);
+    this.touched = true;
     this.emit({ type: "move", move });
     return true;
   }
@@ -54,6 +45,12 @@ export class Session {
     this.tubes = this.initial;
     this.history = [];
     this.emit({ type: "restart" });
+  }
+
+  result(): GameResult | null {
+    if (!isSolved(this.tubes)) return null;
+    const moves = this.history.length;
+    return { day: this.day, score: moves, scoreLabel: "Hamle", summary: `${moves} hamlede bitirdim` };
   }
 
   save(): SavedProgress {
@@ -76,17 +73,13 @@ export class Session {
     }
   }
 
-  private computeStatus(): SessionStatus {
+  protected computeStatus(): SessionStatus {
     const solved = isSolved(this.tubes);
     return {
       moveCount: this.history.length,
       solved,
+      touched: this.touched,
       stuck: !solved && usefulMoves(this.tubes).length === 0,
     };
-  }
-
-  private emit(event: SessionEvent) {
-    this.status = this.computeStatus();
-    for (const listener of this.listeners) listener(event);
   }
 }

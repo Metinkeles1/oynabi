@@ -51,6 +51,16 @@ function subscribe(onChange: () => void) {
   };
 }
 
+/** Birden çok kaydı birlikte izler; sonuçlar anahtarlarla aynı sıradadır. */
+export function useStoredList(keys: string[]): unknown[] {
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => JSON.stringify(keys.map(readRaw)),
+    () => null,
+  );
+  return useMemo(() => (raw === null ? [] : (JSON.parse(raw) as (string | null)[]).map(parse)), [raw]);
+}
+
 export function useStored(key: string): unknown {
   const raw = useSyncExternalStore(subscribe, () => readRaw(key), () => null);
   return useMemo(() => parse(raw), [raw]);

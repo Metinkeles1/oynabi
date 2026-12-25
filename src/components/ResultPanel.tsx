@@ -23,7 +23,7 @@ export function ResultPanel({ onClose }: { onClose: () => void }) {
   return (
     <section aria-label="Sonuç" className="result-panel">
       <div className="result-leaf">
-        <h2 className="font-display text-3xl leading-none">Bölüm tamam</h2>
+        <h2 className="font-display text-3xl leading-none">{result.title ?? "Bölüm tamam"}</h2>
         <dl className="mt-2 grid grid-cols-2">
           {[
             { label: result.scoreLabel, value: result.score },

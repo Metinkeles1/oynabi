@@ -113,6 +113,15 @@
     }
   }
 
+  .game-board[data-tall] {
+    height: 70svh;
+    max-height: 44rem;
+  }
+
+  .game-board[data-drag] canvas {
+    touch-action: none;
+  }
+
   .result-panel {
     position: absolute;
     inset: 0;

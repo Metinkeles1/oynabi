@@ -1,8 +1,10 @@
-export type CategorySlug = "bulmaca";
+export type CategorySlug = "bulmaca" | "strateji" | "kelime" | "refleks";
 
 export type GameMeta = {
   slug: string;
   name: string;
+  /** Sayfa başlığı. */
+  title: string;
   /** Kartlarda görünen kısa cümle. */
   tagline: string;
   /** Arama sonuçlarında görünen açıklama. */

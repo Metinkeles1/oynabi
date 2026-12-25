@@ -3,5 +3,5 @@ export const site = {
   name: "Günün Oyunu",
   url: "https://gunun-oyunu.example",
   description:
-    "Her gün yeni bir oyun. Üye olmadan, telefonda tek dokunuşla oyna ve serini sürdür.",
+    "Her gün yenilenen bulmaca, kelime, strateji ve refleks oyunları. Üye olmadan ücretsiz oyna, serini sürdür.",
 };
