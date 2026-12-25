@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { LoadingMarbles } from "@/components/BoardLoading";
 import { useGameShell } from "@/components/GameShell";
 import { ResultPanel } from "@/components/ResultPanel";
 import { dayKey, type DayKey } from "@/lib/day";
 import { readStored, writeStored } from "@/lib/storage";
 import { parseHistory } from "@/lib/streak";
-import { createGame } from "./scene";
 import { Session } from "./session";
 
 const PROGRESS_KEY = "renk-siralama:progress";
@@ -42,7 +42,25 @@ function Board({ day }: { day: DayKey }) {
   const status = useSyncExternalStore(session.subscribe, session.getStatus);
   const { complete } = useGameShell();
 
-  useEffect(() => createGame(parentRef.current!, session, isFirstGame), [session, isFirstGame]);
+  const [loading, setLoading] = useState<"waiting" | "ready" | "failed">("waiting");
+
+  // Phaser ayrı iner ve ayrı bir görevde açılır; sayfa bu sırada dokunmaya cevap verir.
+  useEffect(() => {
+    let active = true;
+    let stopGame: (() => void) | undefined;
+    import("./scene")
+      .then(async ({ createGame }) => {
+        await new Promise((resolve) => window.setTimeout(resolve, 0));
+        if (!active) return;
+        stopGame = createGame(parentRef.current!, session, isFirstGame);
+        setLoading("ready");
+      })
+      .catch(() => active && setLoading("failed"));
+    return () => {
+      active = false;
+      stopGame?.();
+    };
+  }, [session, isFirstGame]);
 
   useEffect(() => {
     let timer = 0;
@@ -71,7 +89,13 @@ function Board({ day }: { day: DayKey }) {
     <>
       <div className="game-board">
         <div ref={parentRef} role="img" aria-label="Renkli bilyelerle dolu tüpler" className="absolute inset-0" />
-        {showResult && <ResultPanel onClose={() => setShowResult(false)} />}
+        {loading === "waiting" && <LoadingMarbles />}
+        {loading === "failed" && (
+          <p role="alert" className="absolute inset-0 grid place-items-center p-6 text-center">
+            Oyun yüklenemedi. Bağlantını kontrol edip sayfayı yenile.
+          </p>
+        )}
+        {loading === "ready" && showResult && <ResultPanel onClose={() => setShowResult(false)} />}
       </div>
       <div className="mt-3 flex min-h-12 items-center gap-2">
         {status.solved ? (

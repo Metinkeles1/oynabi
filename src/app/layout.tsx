@@ -1,11 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import "@fontsource/sofia-sans/400.css";
-import "@fontsource/sofia-sans/700.css";
-import "@fontsource/sofia-sans-extra-condensed/800.css";
 import { categories, categoryPath, categorySlugs } from "@/games";
 import { site } from "@/lib/site";
+import { fontVariables } from "./fonts";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -24,7 +22,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="tr">
+    <html lang="tr" className={fontVariables}>
       <body className="flex min-h-svh flex-col bg-ground font-sans text-ink antialiased">
         <header className="mx-auto w-full max-w-5xl px-4 pt-1 lg:pt-3">
           <Link href="/" className="inline-flex min-h-11 items-center gap-2 text-lg font-bold">

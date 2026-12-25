@@ -36,8 +36,8 @@
   --color-red: var(--red);
   --color-binding: var(--binding);
   --color-blue: var(--blue);
-  --font-sans: "Sofia Sans", system-ui, sans-serif;
-  --font-display: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+  --font-sans: var(--font-sans-latin), var(--font-sans-ext), system-ui, sans-serif;
+  --font-display: var(--font-display-latin), var(--font-display-ext), "Arial Narrow", sans-serif;
   --shadow-leaf: 0 2px 8px var(--shadow);
   --drop-shadow-leaf: 0 6px 12px var(--shadow);
 }
