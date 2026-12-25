@@ -1,5 +1,5 @@
 import { UPGRADES, UPGRADE_COSTS, noUpgrades, spent, type Kind, type Upgrades } from "../src/games/cop-adam-savasi/levels.ts";
-import type { Battle } from "../src/games/cop-adam-savasi/rules.ts";
+import { FIELD, type Battle } from "../src/games/cop-adam-savasi/rules.ts";
 
 /** Yıldızları geliştirmelere eşit dağıtır. */
 export function buyEvenly(stars: number): Upgrades {
@@ -55,6 +55,15 @@ export function playChild(battle: Battle, seed = 7) {
       if (army >= 5) battle.stance = "attack";
       if (army < 2) battle.stance = "hold";
     }
+    battle.step();
+    battle.effects.length = 0;
+  }
+}
+
+/** Hiç asker almaz; komutanı tek başına düşman kalesine yollar. */
+export function playSolo(battle: Battle) {
+  while (battle.winner === null && battle.time < 600) {
+    battle.heroGoal = { x: FIELD - 2, y: 3 };
     battle.step();
     battle.effects.length = 0;
   }

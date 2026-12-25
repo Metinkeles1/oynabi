@@ -381,6 +381,22 @@ export function drawCastle(ctx: Ctx, side: Side, damage: number) {
   for (const [x, r] of [[1.9, 0.3], [2.4, 0.22], [-2.5, 0.28], ...(damage > 1 ? [[1.3, 0.24], [-1.4, 0.3]] : [])]) circle(ctx, x, -r * 0.6, r, stone, 0.07);
 }
 
+/** Kale surunun öne uzanan parçası; (0, 0) kapının hizası, length öne doğru boyudur. */
+export function drawRampart(ctx: Ctx, side: Side, length: number) {
+  const [stone, light, shade] = side === 0 ? ["#a9b8d6", "#c9d5ec", "#8496bb"] : ["#8d7489", "#a98ea4", "#6c566b"];
+  ctx.lineJoin = "round";
+  // Üstten görünen yürüyüş yolu, önde surun yüzü
+  const top = -1.15;
+  const front = length + top;
+  rect(ctx, -0.5, top, 1, length, 0.06, light, 0.09);
+  rect(ctx, -0.24, top, 0.48, length, 0, shade);
+  rect(ctx, -0.5, front, 1, -top, 0.06, stone, 0.09);
+  for (const [x, y] of [[-0.3, 0.25], [0.08, 0.5], [-0.25, 0.78]]) rect(ctx, x, front + y, 0.3, 0.12, 0.04, shade);
+  // Dişler iki kenar boyunca dizilir.
+  for (let y = top + 0.3; y < front - 0.1; y += 0.62) for (const x of [-0.6, 0.34]) rect(ctx, x, y - 0.18, 0.26, 0.36, 0.05, stone, 0.06);
+  for (const x of [-0.6, -0.13, 0.34]) rect(ctx, x, front - 0.24, 0.26, 0.4, 0.05, light, 0.07);
+}
+
 /** Altın madeni, tabanının ortası (0, 0) */
 export function drawMine(ctx: Ctx) {
   ctx.lineJoin = "round";

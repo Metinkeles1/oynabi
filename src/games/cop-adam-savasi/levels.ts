@@ -53,6 +53,10 @@ export type Stage = {
   castle: number;
   kinds: Kind[];
   crowd: number;
+  /** Kalenin önünde baştan bekleyen askerler */
+  guards: number;
+  /** Kuledeki okçuların vuruşu */
+  tower: number;
   firstWave: number;
   waveGap: number;
   /** Dayanma bölümlerinde gereken süre */
@@ -71,15 +75,17 @@ export function stageFor(day: DayKey): Stage {
   const world = own === null ? describeDay(day).day % 6 : Math.floor((level - 1) / 10);
   return {
     world, mode,
-    strength: 0.62 + t * 1.02,
-    income: (3.2 + t * 15) * (mode === "defend" ? 1.5 : 1),
-    reserve: Math.min(380, 80 + t * 900),
-    castle: Math.round(450 + t * 2600),
+    strength: 0.72 + t * 0.8,
+    income: (level <= 2 ? 2 : 5 + t * 12) * (mode === "defend" ? 2.6 - t * 2 : mode === "boss" ? 0.92 - t * 0.38 : 1),
+    reserve: level <= 2 ? 60 : Math.min(380, 80 + t * 900),
+    castle: Math.round(650 + t * 2400),
     kinds: KINDS.filter((kind) => ENEMY_UNLOCKS[kind] <= level),
     crowd: Math.round(6 + t * 14),
-    firstWave: 30 - t * 10,
-    waveGap: (32 - t * 10) * (mode === "defend" ? 0.6 : 1),
-    seconds: Math.round((70 + t * 50) / 5) * 5,
+    tower: level <= 2 ? 10 : 30,
+    guards: level <= 2 ? 1 : Math.min(5, 2 + Math.floor(level / 8)),
+    firstWave: (30 - t * 10) * (mode === "defend" ? 0.5 : 1),
+    waveGap: (32 - t * 10) * (mode === "defend" ? 0.42 + t * 0.3 : 1),
+    seconds: Math.round((80 + t * 40) / 5) * 5,
   };
 }
 
@@ -90,7 +96,7 @@ export function goalsFor(day: DayKey): Goals {
   const { mode } = stageFor(day);
   if (mode === "defend") return { three: 10, two: 50, text: (limit) => `Kale en az %${100 - limit}` };
   const t = (stageLevel(day) - 1) / (LEVELS - 1);
-  const three = 5 * Math.round((80 + t * 70 + (mode === "boss" ? 50 + t * 60 : 0) + (levelOf(day) === null ? 30 : 0)) / 5);
+  const three = 5 * Math.round((80 + t * 70 + (mode === "boss" ? 50 + t * 60 : 0) + (levelOf(day) === null ? 45 : 0)) / 5);
   return { three, two: 5 * Math.round((three * 1.6) / 5), text: (limit) => `En çok ${clock(limit)}` };
 }
 

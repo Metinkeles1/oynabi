@@ -7,7 +7,7 @@ import {
 } from "../src/games/cop-adam-savasi/levels.ts";
 import { Battle, CROWD, QUEUE, STATS, STEP, unlockedAt } from "../src/games/cop-adam-savasi/rules.ts";
 import { Session } from "../src/games/cop-adam-savasi/session.ts";
-import { buyEvenly, playChild, playSmart } from "./battle-bot.mts";
+import { buyEvenly, playChild, playSmart, playSolo } from "./battle-bot.mts";
 
 const run = (battle: Battle, seconds: number) => {
   for (let i = 0; i < seconds / STEP; i++) battle.step();
@@ -70,6 +70,28 @@ const twins = [1, 2].map(() => {
   return [battle.time, battle.castles[0].hp];
 });
 assert.deepEqual(twins[0], twins[1]);
+
+// Komutan tek başına hiçbir kaleyi yıkamaz.
+for (let level = 1; level <= LEVELS; level++) {
+  if (stageFor(levelKey(level)).mode === "defend") continue;
+  const battle = new Battle(levelKey(level), level, buyEvenly((level - 1) * 3));
+  playSolo(battle);
+  assert.notEqual(battle.winner, 0, `${level}. bölümü komutan tek başına kazandı`);
+}
+
+// Yakın dövüşçü aynı hizada olmayan rakibe vuramaz, önce yanına yürür.
+const line = new Battle(levelKey(1), 1);
+const enemy = line.units.find(({ side }) => side === 1)!;
+const { hero } = line;
+Object.assign(hero!, { x: 20, y: 0.5 });
+Object.assign(enemy, { x: 20.8, y: 5.5, post: 5.5, charging: true });
+line.heroGoal = { x: 20, y: 0.5 };
+const health = [hero!.hp, enemy.hp];
+run(line, 0.5);
+assert.deepEqual([hero!.hp, enemy.hp], health, "farklı hizadakiler birbirine vurmaz");
+run(line, 1.8);
+assert.ok(enemy.hp < health[1], "aynı hizaya gelince dövüşürler");
+assert.ok(enemy.hp > 0 && Math.abs(hero!.y - enemy.y) < 0.8);
 
 // Bölümler
 for (let level = 1; level <= LEVELS; level++) {

@@ -3,7 +3,7 @@ import { levelOf } from "../../lib/level.ts";
 import { DailySession, type GameResult } from "../../lib/session.ts";
 import { starsFor, type Goals } from "../../lib/stars.ts";
 import { KINDS, LEVELS, clock, goalsFor, noUpgrades, type Kind, type Spell, type Upgrades } from "./levels.ts";
-import { Battle, FIELD, STATS, STEP, type Stance } from "./rules.ts";
+import { Battle, DEPTH, FIELD, STATS, STEP, type Stance } from "./rules.ts";
 
 export type SessionEvent = { type: "tick" | "start" | "reset" | "won" | "lost" | "command" | "train" | "rain" | "heal" };
 export type SessionStatus = {
@@ -105,8 +105,9 @@ export class Session extends DailySession<SessionStatus, SessionEvent> {
     this.emit({ type: "command" });
   }
 
-  sendHero(x: number) {
-    if (this.running) this.battle.heroGoal = Math.min(FIELD - 2, Math.max(1, x));
+  sendHero(x: number, y: number) {
+    if (!this.running) return;
+    this.battle.heroGoal = { x: Math.min(FIELD - 2, Math.max(1.5, x)), y: Math.min(DEPTH, Math.max(0, y)) };
   }
 
   toggleSpeed() {

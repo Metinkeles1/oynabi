@@ -10,7 +10,7 @@ export default function Page() {
       rules={[
         "Madenciler altın taşır. Altınla yeni asker al.",
         "Saldır, Savun ve Çekil düğmeleri bütün orduya emir verir.",
-        "Savaş alanında bir yere dokun, taçlı komutan oraya gitsin.",
+        "Savaş alanında bir yere dokun, taçlı komutan oraya gitsin. Yukarı, aşağı ve çapraz da yürür.",
         "Alanı parmağınla kaydır veya üstteki haritaya dokun, uzağı gör.",
         "Düşman kalesinin canı bitince savaşı kazanırsın.",
         "Her beşinci bölümde kaleni süre bitene kadar korursun. Her onuncu bölümde dev bir patron gelir.",
@@ -21,6 +21,7 @@ export default function Page() {
         "Düşman dalgası gelirken savun, dalga bitince saldır.",
         "Ok yağmurunu düşmanlar bir araya gelince kullan.",
         "Komutan kalenin yanında beklerken iyileşir.",
+        "Komutanı tek başına kaleye yollama. Ordun vurmayınca düşman duvarını onarır.",
         "Yıldızlarını Ordunu güçlendir bölümünde harca. Zor bölümler kolaylaşır.",
       ]}
       questions={[
