@@ -10,8 +10,8 @@ import type { GameResult } from "@/lib/session";
 import { addDailyStars, addLevelStars, nextLevel, parseBonus, parseLevels } from "@/lib/stars";
 import { readStored, useStored, writeStored } from "@/lib/storage";
 import { addToHistory, completeDay, currentStreak, parseHistory, parseStreak } from "@/lib/streak";
-import { readTotalStars, useStars } from "@/lib/useStars";
 import { useFullscreen } from "@/lib/useFullscreen";
+import { readTotalStars, useStars } from "@/lib/useStars";
 import { useToday } from "@/lib/useToday";
 import { Buddy } from "./Buddy";
 import { LevelMap } from "./LevelMap";
@@ -190,60 +190,60 @@ export function GameShell({ slug, name, category, aim, levelCount, chapters, mil
     <article className="mx-auto grid w-full max-w-5xl gap-x-10 px-4 pb-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="min-w-0">
         <div ref={areaRef} tabIndex={-1} className="play-area" data-full={full || undefined}>
-        <header className="play-bar flex items-center justify-between gap-2 pb-2">
-          <h1 className="font-display text-4xl leading-none max-[23rem]:text-3xl sm:text-5xl">{name}</h1>
-          <div className="flex shrink-0 items-center">
-            <StarBadge />
-            <MusicToggle today={today} category={category} />
-            <SoundToggle />
-            {full && (
-              <button type="button" className="icon-button ml-2.5" aria-label="Tam ekrandan çık" title="Tam ekrandan çık" onClick={exit}>
-                <FullscreenIcon exit />
+          <header className="play-bar flex items-center justify-between gap-2 pb-2">
+            <h1 className="font-display text-4xl leading-none max-[23rem]:text-3xl sm:text-5xl">{name}</h1>
+            <div className="flex shrink-0 items-center">
+              <StarBadge />
+              <MusicToggle today={today} category={category} />
+              <SoundToggle />
+              {full && (
+                <button type="button" className="icon-button ml-2.5" aria-label="Tam ekrandan çık" title="Tam ekrandan çık" onClick={exit}>
+                  <FullscreenIcon exit />
+                </button>
+              )}
+            </div>
+          </header>
+
+          {full ? null : milestones ? (
+            <ScoreBar slug={slug} milestones={milestones} />
+          ) : (
+            <div className="mb-2 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                className="tab"
+                aria-pressed={playing !== null && level !== null}
+                aria-expanded={mapOpen}
+                onClick={() => (level === null ? open(levelKey(upcoming)) : setMapOpen(!mapOpen))}
+              >
+                <span className="whitespace-nowrap">Bölüm {level ?? upcoming}</span>
+                <StarRow stars={levels[(level ?? upcoming) - 1] ?? 0} className="size-3.5 sm:size-4" />
+                <svg viewBox="0 0 12 8" className={`w-3 transition-transform ${mapOpen ? "rotate-180" : ""}`} aria-hidden="true">
+                  <path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
               </button>
-            )}
-          </div>
-        </header>
+              <button
+                type="button"
+                className="tab"
+                aria-pressed={playing !== null && level === null}
+                onClick={() => open(today ?? dayKey())}
+              >
+                Günün oyunu{dailyResult?.day === today && today && " ✓"}
+              </button>
+            </div>
+          )}
+          {mapOpen && !full && <LevelMap levels={levels} count={levelCount} chapters={chapters} current={level} onPick={(next) => open(levelKey(next))} />}
 
-        {full ? null : milestones ? (
-          <ScoreBar slug={slug} milestones={milestones} />
-        ) : (
-        <div className="mb-2 grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            className="tab"
-            aria-pressed={playing !== null && level !== null}
-            aria-expanded={mapOpen}
-            onClick={() => (level === null ? open(levelKey(upcoming)) : setMapOpen(!mapOpen))}
-          >
-            <span className="whitespace-nowrap">Bölüm {level ?? upcoming}</span>
-            <StarRow stars={levels[(level ?? upcoming) - 1] ?? 0} className="size-3.5 sm:size-4" />
-            <svg viewBox="0 0 12 8" className={`w-3 transition-transform ${mapOpen ? "rotate-180" : ""}`} aria-hidden="true">
-              <path d="M1 1.5 6 6.5 11 1.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </button>
-          <button
-            type="button"
-            className="tab"
-            aria-pressed={playing !== null && level === null}
-            onClick={() => open(today ?? dayKey())}
-          >
-            Günün oyunu{dailyResult?.day === today && today && " ✓"}
-          </button>
-        </div>
-        )}
-        {mapOpen && !full && <LevelMap levels={levels} count={levelCount} chapters={chapters} current={level} onPick={(next) => open(levelKey(next))} />}
-
-        {!full && (
-          <div className="mb-2 flex items-center gap-2">
-            <Buddy buddy={buddy} className="-my-2 size-12 shrink-0" />
-            <p className="bubble">{aim}</p>
-            <button type="button" className="tab ml-auto shrink-0 px-3!" onClick={enter}>
-              <FullscreenIcon />
-              <span className="max-sm:sr-only">Tam ekran</span>
-            </button>
-          </div>
-        )}
-        <ShellContext value={shell}>{children}</ShellContext>
+          {!full && (
+            <div className="mb-2 flex items-center gap-2">
+              <Buddy buddy={buddy} className="-my-2 size-12 shrink-0" />
+              <p className="bubble">{aim}</p>
+              <button type="button" className="tab ml-auto shrink-0 px-3!" onClick={enter}>
+                <FullscreenIcon />
+                <span className="max-sm:sr-only">Tam ekran</span>
+              </button>
+            </div>
+          )}
+          <ShellContext value={shell}>{children}</ShellContext>
         </div>
         <section className="mt-6">
           <h2 className="mb-2 font-display text-2xl leading-none">Başka oyun oyna</h2>
