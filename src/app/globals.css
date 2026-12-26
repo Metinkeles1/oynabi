@@ -789,3 +789,112 @@
   65% { transform: translateY(-0.5rem); animation-timing-function: ease-in; }
   100% { transform: translateY(0); }
 }
+
+.play-area:focus {
+  outline: none;
+}
+
+/* Tam ekran: oyun alanı sayfayı kaplar, arkada kalan her şey gizlenir. Tailwind sınıflarını ezsin diye katman dışındadır. */
+html:has(.play-area[data-full]) {
+  overflow: hidden;
+}
+
+html:has(.play-area[data-full]) body {
+  visibility: hidden;
+}
+
+.play-area[data-full] {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  visibility: visible;
+  overflow-y: auto;
+  flex-direction: column;
+  overscroll-behavior: contain;
+  padding: 0.25rem 0.5rem 0.5rem;
+  background: linear-gradient(var(--ground), var(--ground-low));
+}
+
+.play-area[data-full] .play-bar {
+  flex: none;
+  padding: 0 0.25rem 0.25rem;
+}
+
+.play-area[data-full] h1 {
+  overflow: hidden;
+  font-size: 1.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Garaj ve ordu geliştirmeleri tahtanın altında kalır; aşağı kaydırınca görünür. */
+.play-area[data-full] .game-board {
+  --around: 7.5rem;
+  flex: none;
+  height: calc(100dvh - var(--around));
+  min-height: 12rem;
+  max-height: none;
+}
+
+.play-area[data-full] .game-board:has(~ ul) {
+  --around: 9.25rem;
+}
+
+.play-area[data-full] .game-board ~ * {
+  flex: none;
+  margin-top: 0.5rem;
+}
+
+.play-area[data-full] > section .more-games {
+  margin-inline: -0.5rem;
+  padding-inline: 0.5rem;
+}
+
+/* Dar telefonda hedefler ve düğmeler tek satırda kalır; uzun mesaj kendi içinde bölünür. */
+@media (max-width: 40rem) {
+  .play-area[data-full] .game-board ~ ul {
+    flex-wrap: nowrap;
+    column-gap: 0.75rem;
+    font-size: 0.8125rem;
+  }
+
+  .play-area[data-full] .game-board ~ div:has(> [role="status"]) {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Yan tutulan telefonda yükseklik azdır: üst çubuk sola geçer. */
+@media (orientation: landscape) and (max-height: 32rem) {
+  .play-area[data-full] {
+    padding: 0.375rem 0.5rem 0.375rem 3.5rem;
+  }
+
+  .play-area[data-full] .game-board,
+  .play-area[data-full] .game-board:has(~ ul) {
+    --around: 4.25rem;
+  }
+
+  .play-area[data-full] .play-bar {
+    position: fixed;
+    inset: 0.375rem auto 0.375rem 0.375rem;
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  .play-area[data-full] .play-bar > div {
+    height: 100%;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+  }
+
+  .play-area[data-full] .play-bar .icon-button {
+    margin: 0;
+  }
+
+  .play-area[data-full] .play-bar h1,
+  .play-area[data-full] .play-bar a,
+  .play-area[data-full] .game-board ~ ul {
+    display: none;
+  }
+}

@@ -358,6 +358,10 @@ export function startGame(parent: HTMLElement, scene: Phaser.Scene, sharpest = 3
     if (!game.isBooted || (width === game.scale.width && height === game.scale.height)) return;
     game.scale.setZoom(1 / pixelRatio());
     game.scale.resize(width, height);
+    // Yoğunluğu 1 olan ekranda Phaser tuvalin sayfadaki boyutunu güncellemez.
+    game.canvas.style.width = `${parent.clientWidth}px`;
+    game.canvas.style.height = `${parent.clientHeight}px`;
+    game.scale.updateBounds();
   });
   observer.observe(parent);
 

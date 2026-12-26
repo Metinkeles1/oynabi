@@ -11,6 +11,7 @@ import { addDailyStars, addLevelStars, nextLevel, parseBonus, parseLevels } from
 import { readStored, useStored, writeStored } from "@/lib/storage";
 import { addToHistory, completeDay, currentStreak, parseHistory, parseStreak } from "@/lib/streak";
 import { readTotalStars, useStars } from "@/lib/useStars";
+import { useFullscreen } from "@/lib/useFullscreen";
 import { useToday } from "@/lib/useToday";
 import { Buddy } from "./Buddy";
 import { LevelMap } from "./LevelMap";
@@ -60,6 +61,14 @@ export function useGameShell(): Shell {
   return shell;
 }
 
+function FullscreenIcon({ exit = false }: { exit?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={exit ? "M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" : "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"} />
+    </svg>
+  );
+}
+
 /** Takvimden gelen bağlantı günün oyununu açar, diğerleri sıradaki bölümü. */
 export const DAILY_HASH = "#gunun";
 
@@ -92,6 +101,7 @@ export function GameShell({ slug, name, category, aim, levelCount, chapters, mil
   const [unlocked, setUnlocked] = useState<BuddyData | null>(null);
   const [previousBest, setPreviousBest] = useState(0);
   const [shareNote, setShareNote] = useState("");
+  const { full, areaRef, enter, exit } = useFullscreen();
   const level = playing ? levelOf(playing) : null;
   const upcoming = nextLevel(levels, levelCount);
   const isScore = milestones !== undefined;
@@ -179,16 +189,22 @@ export function GameShell({ slug, name, category, aim, levelCount, chapters, mil
   return (
     <article className="mx-auto grid w-full max-w-5xl gap-x-10 px-4 pb-12 lg:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="min-w-0">
-        <header className="flex items-center justify-between gap-2 pb-2">
+        <div ref={areaRef} tabIndex={-1} className="play-area" data-full={full || undefined}>
+        <header className="play-bar flex items-center justify-between gap-2 pb-2">
           <h1 className="font-display text-4xl leading-none max-[23rem]:text-3xl sm:text-5xl">{name}</h1>
           <div className="flex shrink-0 items-center">
             <StarBadge />
             <MusicToggle today={today} category={category} />
             <SoundToggle />
+            {full && (
+              <button type="button" className="icon-button ml-2.5" aria-label="Tam ekrandan çık" title="Tam ekrandan çık" onClick={exit}>
+                <FullscreenIcon exit />
+              </button>
+            )}
           </div>
         </header>
 
-        {milestones ? (
+        {full ? null : milestones ? (
           <ScoreBar slug={slug} milestones={milestones} />
         ) : (
         <div className="mb-2 grid grid-cols-2 gap-2">
@@ -215,13 +231,20 @@ export function GameShell({ slug, name, category, aim, levelCount, chapters, mil
           </button>
         </div>
         )}
-        {mapOpen && <LevelMap levels={levels} count={levelCount} chapters={chapters} current={level} onPick={(next) => open(levelKey(next))} />}
+        {mapOpen && !full && <LevelMap levels={levels} count={levelCount} chapters={chapters} current={level} onPick={(next) => open(levelKey(next))} />}
 
-        <p className="mb-2 flex items-center gap-2">
-          <Buddy buddy={buddy} className="-my-2 size-12 shrink-0" />
-          <span className="bubble">{aim}</span>
-        </p>
+        {!full && (
+          <div className="mb-2 flex items-center gap-2">
+            <Buddy buddy={buddy} className="-my-2 size-12 shrink-0" />
+            <p className="bubble">{aim}</p>
+            <button type="button" className="tab ml-auto shrink-0 px-3!" onClick={enter}>
+              <FullscreenIcon />
+              <span className="max-sm:sr-only">Tam ekran</span>
+            </button>
+          </div>
+        )}
         <ShellContext value={shell}>{children}</ShellContext>
+        </div>
         <section className="mt-6">
           <h2 className="mb-2 font-display text-2xl leading-none">Başka oyun oyna</h2>
           <MoreGames slug={slug} />
