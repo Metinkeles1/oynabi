@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { buddyShapes, findBuddy, type Mood, type Shape } from "@/lib/buddies";
 import { readStored } from "@/lib/storage";
 import { BUDDY_KEY } from "@/lib/useStars";
+import { heart, path } from "./draw";
 
 export type Point = { x: number; y: number };
 type Theme = Record<"ground" | "paper" | "paperUnder" | "ink" | "inkSoft" | "red" | "blue" | "onBlue" | "sky" | "grass", string>;
@@ -199,6 +200,52 @@ export abstract class BoardScene extends Phaser.Scene {
       }
     }
     return key;
+  }
+
+  /** Birim ölçüsüyle çizilen doku; (0, 0) noktası dokunun içinde originX, originY'dedir. */
+  protected unitTexture(name: string, unit: number, w: number, h: number, originX: number, originY: number, draw: (ctx: CanvasRenderingContext2D) => void) {
+    return this.texture(`${name}-${Math.round(unit)}`, w * unit, h * unit, (ctx) => {
+      ctx.scale(unit, unit);
+      ctx.translate(originX, originY);
+      draw(ctx);
+    });
+  }
+
+  /** Can sırası. Dönen işlev kalan canı gösterir; eksilen kalp sallanıp solar. */
+  protected addHearts(x: number, y: number, size: number, max: number) {
+    const key = (full: boolean) =>
+      this.unitTexture(`heart-${full}`, size, 1.2, 1.2, 0.6, 0.6, (ctx) => {
+        path(ctx, heart(0, 0, 0.46), full ? "#ff4d6a" : "#23285c", 0);
+        path(ctx, heart(0, 0, 0.46), "#ffffff", 0.09);
+        if (full) path(ctx, "M-.36 -.12Q-.34 -.28 -.2 -.3", "#ffc4cf", 0.09);
+      });
+    const images = Array.from({ length: max }, (_, i) => this.add.image(x + i * size * 1.12, y, key(true)).setDepth(60));
+    let shown = max;
+    return (count: number) => {
+      images.forEach((image, i) => {
+        const full = i < count;
+        image.setTexture(key(full)).setAlpha(full ? 1 : 0.6);
+        if (this.calm || full === i < shown) return;
+        image.setScale(1.7);
+        this.tweens.add({ targets: image, scale: 1, duration: 420, ease: "Bounce.easeOut" });
+      });
+      shown = count;
+    };
+  }
+
+  /** Bütün tahtayı kısa süre renklendirir. */
+  protected flash(color: number, strength = 0.4, duration = 260) {
+    if (this.calm) return;
+    const { width, height } = this.scale;
+    const cover = this.add.rectangle(width / 2, height / 2, width, height, color, strength).setDepth(70);
+    this.tweens.add({ targets: cover, alpha: 0, duration, onComplete: () => cover.destroy() });
+  }
+
+  /** Genişleyip kaybolan halka */
+  protected ripple(x: number, y: number, radius: number, color: number, depth = 40) {
+    if (this.calm) return;
+    const ring = this.add.circle(x, y, radius).setStrokeStyle(radius * 0.16, color, 0.9).setDepth(depth).setScale(0.3);
+    this.tweens.add({ targets: ring, scale: 1.5, alpha: 0, duration: 380, ease: "Quad.easeOut", onComplete: () => ring.destroy() });
   }
 
   /** Düz renkli parlak bilye dokusu. */

@@ -29,6 +29,9 @@ export type Car = {
   fuel: number; grounded: boolean; wheelTurn: number;
 };
 export type Pedals = { gas: boolean; brake: boolean };
+/** Aracın gücü. assist, devrilmeyi zorlaştıran denge yardımıdır. */
+export type Tuning = { drive: number; topSpeed: number; tankSeconds: number; assist: number };
+export const STOCK: Tuning = { drive: DRIVE, topSpeed: TOP_SPEED, tankSeconds: TANK_SECONDS, assist: 0 };
 
 /** Yolun yüksekliği; noktalar arası yumuşak eğridir. */
 export function heightAt({ heights }: Pick<Road, "heights">, x: number): number {
@@ -50,7 +53,8 @@ export function startCar(road: Pick<Road, "heights">, x: number): Car {
 }
 
 /** Bir adım sürer. Tavan yere değerse false döner. */
-export function advance(car: Car, road: Pick<Road, "heights">, pedals: Pedals): boolean {
+export function advance(car: Car, road: Pick<Road, "heights">, pedals: Pedals, tuning = STOCK): boolean {
+  const { drive, topSpeed, tankSeconds, assist } = tuning;
   const gas = pedals.gas && car.fuel > 0;
   const cos = Math.cos(car.angle);
   const sin = Math.sin(car.angle);
@@ -74,8 +78,8 @@ export function advance(car: Car, road: Pick<Road, "heights">, pedals: Pedals): 
     const load = Math.max(0, SPRING * depth - DAMPING * (speedX * nx + speedY * ny));
     const along = speedX * ny - speedY * nx;
     let push = -0.15 * along;
-    if (pedals.brake) push = along > 0.4 ? -DRIVE / 2 : along > -4 ? -DRIVE / 3 : 0;
-    else if (gas) push = along < TOP_SPEED ? DRIVE / 2 : 0;
+    if (pedals.brake) push = along > 0.4 ? -drive / 2 : along > -4 ? -drive / 3 : 0;
+    else if (gas) push = along < topSpeed ? drive / 2 : 0;
     push = Math.max(-GRIP * load, Math.min(GRIP * load, push));
     const [fx, fy] = [nx * load + ny * push, ny * load - nx * push];
     forceX += fx;
@@ -84,6 +88,7 @@ export function advance(car: Car, road: Pick<Road, "heights">, pedals: Pedals): 
   }
   // Havadayken gaz burnu kaldırır, fren indirir.
   if (!car.grounded) torque += pedals.brake ? -5 : gas ? 4 : 0;
+  if (assist > 0) torque += assist * (Math.atan(slopeAt(road, car.x + car.vx * 0.15)) - car.angle) - car.spin * 2;
   car.vx += forceX * STEP;
   car.vy += forceY * STEP;
   car.spin = (car.spin + (torque / INERTIA) * STEP) * (1 - 1.2 * STEP);
@@ -92,7 +97,7 @@ export function advance(car: Car, road: Pick<Road, "heights">, pedals: Pedals): 
   car.angle += car.spin * STEP;
   car.wheelTurn += (car.vx / WHEEL_RADIUS) * STEP;
   if (car.x < 2) Object.assign(car, { x: 2, vx: Math.max(0, car.vx) });
-  car.fuel = Math.max(0, car.fuel - (STEP / TANK_SECONDS) * (gas ? 1 : 0.25));
+  car.fuel = Math.max(0, car.fuel - (STEP / tankSeconds) * (gas ? 1 : 0.25));
   return ROOF.every(({ x, y }) => {
     const roofX = car.x + x * Math.cos(car.angle) - y * Math.sin(car.angle);
     const roofY = car.y + x * Math.sin(car.angle) + y * Math.cos(car.angle);

@@ -18,6 +18,10 @@ const loaders = {
   "tirtil-kacisi": dynamic(() => import("@/games/tirtil-kacisi/Game"), { ssr: false, loading: BoardLoading }),
   "cop-adam-kralligi": dynamic(() => import("@/games/cop-adam-kralligi/Game"), { ssr: false, loading: BoardLoading }),
   "sayi-birlestirme": dynamic(() => import("@/games/sayi-birlestirme/Game"), { ssr: false, loading: BoardLoading }),
+  "tuvalet-canavarlari": dynamic(() => import("@/games/tuvalet-canavarlari/Game"), { ssr: false, loading: BoardLoading }),
+  "zombi-yolu": dynamic(() => import("@/games/zombi-yolu/Game"), { ssr: false, loading: BoardLoading }),
+  "ritim-tuslari": dynamic(() => import("@/games/ritim-tuslari/Game"), { ssr: false, loading: BoardLoading }),
+  "meyve-dilimle": dynamic(() => import("@/games/meyve-dilimle/Game"), { ssr: false, loading: BoardLoading }),
 };
 
 export type PlayableSlug = keyof typeof loaders;

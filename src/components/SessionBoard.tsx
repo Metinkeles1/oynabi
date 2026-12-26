@@ -48,12 +48,14 @@ type Props<Status, Event> = {
   controls?: (status: Status) => ReactNode;
   /** Tahtanın altına yerleşen düğmeler; sahne üstte kalan alana çizilir. */
   dock?: (status: Status) => ReactNode;
+  /** Oyundan önce tahtanın üstünde açılan ekran: şarkı seçimi, garaj */
+  overlay?: (status: Status) => ReactNode;
   /** Oyun kaybedilince tahtanın üstünde çıkan kutu. */
   notice?: (status: Status) => Notice | null;
 };
 
 export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
-  const { slug, session, label, drag, tall, resultDelay = 2200, replay, message, controls, dock, notice } = props;
+  const { slug, session, label, drag, tall, resultDelay = 2200, replay, message, controls, dock, notice, overlay } = props;
   const parentRef = useRef<HTMLDivElement>(null);
   const [load] = useState(() => props.load);
   const [loading, setLoading] = useState<"waiting" | "ready" | "failed">("waiting");
@@ -122,6 +124,7 @@ export function SessionBoard<Status, Event>(props: Props<Status, Event>) {
           ) : (
             <ResultPanel result={result} goals={session.goals} replay={replay} onClose={() => setShowResult(false)} />
           ))}
+        {loading === "ready" && overlay?.(status)}
         {loading === "ready" && currentNotice && (
           <section aria-label="Oyun sonu" className="result-panel notice-panel">
             <div className="result-leaf pb-4">

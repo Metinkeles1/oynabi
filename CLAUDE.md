@@ -50,6 +50,10 @@ Ana sayfa ve site haritası `meta.ts` bilgilerinden oluşur.
 | 7 | Günün Kelimesi | gunun-kelimesi | 15 Şubat 2027 |
 | 8 | Tırtıl Kaçışı | tirtil-kacisi | 26 Aralık 2026 |
 | 9 | Çöp Adam Krallığı | cop-adam-kralligi | 26 Aralık 2026 |
+| 10 | Tuvalet Canavarları | tuvalet-canavarlari | 26 Aralık 2026 |
+| 11 | Zombi Yolu | zombi-yolu | 26 Aralık 2026 |
+| 12 | Ritim Tuşları | ritim-tuslari | 26 Aralık 2026 |
+| 13 | Meyve Dilimle | meyve-dilimle | 26 Aralık 2026 |
 
 ## İlk oyun: Renk Sıralama
 
@@ -63,10 +67,15 @@ Ana sayfa ve site haritası `meta.ts` bilgilerinden oluşur.
 
 ## Skor oyunları ve garaj
 
-- Engelden Kaç, Sayı Birleştirme ve Blok Yerleştirme'de bölüm yoktur: oyun sonsuzdur, rekor tutulur.
+- Engelden Kaç, Sayı Birleştirme, Blok Yerleştirme, Tuvalet Canavarları, Zombi Yolu, Ritim Tuşları ve Meyve Dilimle'de bölüm yoktur: oyun sonsuzdur, rekor tutulur.
 - `meta.ts` içinde `levels: 0` ve `milestones` bulunur. Aşılan her skor hedefi 3 yıldız verir. Ortak kod: `src/lib/score.ts`.
 - Tepe Yolu ve Günün Pisti ortak garajı kullanır: `src/lib/vehicles.ts`. Araçlar yıldızla açılır, hızları aynıdır.
 - Vuruş, kazanç ve bitiş anlarında `kit.ts` içindeki `burst`, `floatText` ve `confetti` kullanılır.
+
+- Zombi Yolu, Tepe Yolu'nun araba fiziğini (`advance` ve `Tuning`) kullanır. Altın ve geliştirmeler `zombi-yolu:progress` kaydında kalır; denge `test-zombie.mts` ile ölçülür.
+- Ritim Tuşları ezgileri `songs.ts` içinde nota yazısıyla durur. Yalnızca anonim veya telif süresi dolmuş ezgi eklenir.
+- Yeni oyunların tuval çizim yardımcıları `src/games/draw.ts`, can sırası ve ekran efektleri `kit.ts` içindedir.
+- Oyundan önce açılan ekran (şarkı listesi, garaj) `SessionBoard` bileşeninin `overlay` özelliğiyle verilir.
 
 ## Çöp Adam Krallığı
 

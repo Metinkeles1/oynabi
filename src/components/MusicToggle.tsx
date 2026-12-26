@@ -7,12 +7,14 @@ import { MUSIC_KEY, startMusic } from "@/lib/music";
 import { useStored, writeStored } from "@/lib/storage";
 import { composeTune, type Mood } from "@/lib/tune";
 
-const MOODS: Record<CategorySlug, Mood> = {
+const MOODS: Record<CategorySlug, Mood | null> = {
   bulmaca: "sakin",
   kelime: "sakin",
   strateji: "derin",
   refleks: "hareketli",
   araba: "hareketli",
+  // Ezgiyi oyuncunun kendisi çalar.
+  muzik: null,
 };
 
 type Props = { today: DayKey | null; category: CategorySlug };
@@ -20,10 +22,13 @@ type Props = { today: DayKey | null; category: CategorySlug };
 /** Müzik, oyun seslerinden ayrı açılır ve varsayılan olarak kapalıdır. */
 export function MusicToggle({ today, category }: Props) {
   const on = useStored(MUSIC_KEY) === true;
+  const mood = MOODS[category];
 
   useEffect(() => {
-    if (on && today) return startMusic(composeTune(today, MOODS[category]));
-  }, [on, today, category]);
+    if (on && today && mood) return startMusic(composeTune(today, mood));
+  }, [on, today, mood]);
+
+  if (!mood) return null;
 
   return (
     <button
