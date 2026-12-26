@@ -1,12 +1,12 @@
-// Çöp Adam Savaşı: kurallar, geliştirmeler ve oturum. Bölümlerin bitirilebildiğini test-levels.mts denetler.
+// Çöp Adam Krallığı: kurallar, geliştirmeler ve oturum. Bölümlerin bitirilebildiğini test-levels.mts denetler.
 import assert from "node:assert/strict";
 import { dayFromNumber, dayNumber } from "../src/lib/day.ts";
 import { levelKey } from "../src/lib/level.ts";
 import {
   KINDS, LEVELS, UNLOCKS, UPGRADES, UPGRADE_COSTS, goalsFor, noUpgrades, parseUpgrades, spent, spentOn, stageFor,
-} from "../src/games/cop-adam-savasi/levels.ts";
-import { Battle, CROWD, QUEUE, STATS, STEP, unlockedAt } from "../src/games/cop-adam-savasi/rules.ts";
-import { Session } from "../src/games/cop-adam-savasi/session.ts";
+} from "../src/games/cop-adam-kralligi/levels.ts";
+import { Battle, CROWD, QUEUE, STATS, STEP, unlockedAt } from "../src/games/cop-adam-kralligi/rules.ts";
+import { Session } from "../src/games/cop-adam-kralligi/session.ts";
 import { buyEvenly, playChild, playSmart, playSolo } from "./battle-bot.mts";
 
 const run = (battle: Battle, seconds: number) => {
@@ -17,13 +17,13 @@ const run = (battle: Battle, seconds: number) => {
 const first = new Battle(levelKey(1), 1);
 assert.equal(first.train("archer"), false, "kilitli asker alınmaz");
 assert.equal(first.train("sword"), true);
-assert.equal(first.gold, 130 - STATS.sword.cost);
+assert.equal(first.gems, 130 - STATS.sword.cost);
 assert.equal(first.train("sword"), true);
-assert.equal(first.train("sword"), false, "altın yetmez");
+assert.equal(first.train("sword"), false, "kristal yetmez");
 run(first, STATS.sword.train * 2 + 0.2);
 assert.equal(first.count(0, "sword"), 2);
 const rich = new Battle(levelKey(1), LEVELS);
-rich.gold = 1e6;
+rich.gems = 1e6;
 for (let i = 0; i < 20; i++) rich.train("miner");
 assert.equal(rich.queue.length, QUEUE);
 for (let i = 0; i < 40; i++) {
@@ -33,13 +33,13 @@ for (let i = 0; i < 40; i++) {
 assert.ok(rich.count(0) + rich.queue.length <= CROWD, "ordu sınırı aşılmaz");
 assert.ok(rich.count(0, "miner") <= 6);
 
-// Madenci altın taşır, kazma geliştirmesi geliri artırır.
+// Madenci kristal taşır, kazma geliştirmesi geliri artırır.
 const income = (mine: number) => {
   const battle = new Battle(levelKey(1), 1, { ...noUpgrades(), mine });
   run(battle, 25);
-  return battle.gold;
+  return battle.gems;
 };
-assert.ok(income(0) > 130 + 3 * 25, "madenci altın getirir");
+assert.ok(income(0) > 130 + 3 * 25, "madenci kristal getirir");
 assert.ok(income(5) > income(0) * 1.2);
 
 // Büyüler
@@ -118,7 +118,7 @@ session.update(1);
 assert.equal(session.battle.time, 0, "başlamadan savaş ilerlemez");
 upgrades = { ...upgrades, chest: 2 };
 session.refresh();
-assert.equal(session.battle.gold, 200, "geliştirme başlamamış savaşa yansır");
+assert.equal(session.battle.gems, 200, "geliştirme başlamamış savaşa yansır");
 session.start();
 session.update(0.1);
 assert.equal(session.status.phase, "battle");
@@ -158,4 +158,4 @@ for (let level = 1; level <= 25; level++) {
   if (battle.winner === 0) childWins++;
 }
 assert.ok(childWins >= 23, `acemi oyuncu yalnızca ${childWins} bölüm geçti`);
-console.log(`Çöp Adam Savaşı: 731 günlük savaş kazanıldı (${stars3} gün üç yıldız, en uzunu ${Math.round(slowest)} sn), acemi oyuncu ilk 25 bölümün ${childWins} tanesini geçti.`);
+console.log(`Çöp Adam Krallığı: 731 günlük savaş kazanıldı (${stars3} gün üç yıldız, en uzunu ${Math.round(slowest)} sn), acemi oyuncu ilk 25 bölümün ${childWins} tanesini geçti.`);

@@ -1,5 +1,5 @@
 import { GamePage, gameMetadata } from "@/components/GamePage";
-import { copAdamSavasi as game } from "@/games/cop-adam-savasi/meta";
+import { copAdamKralligi as game } from "@/games/cop-adam-kralligi/meta";
 
 export const metadata = gameMetadata(game);
 
@@ -8,15 +8,15 @@ export default function Page() {
     <GamePage
       game={game}
       rules={[
-        "Madenciler altın taşır. Altınla yeni asker al.",
+        "Madenciler kristal taşır. Kristalle yeni asker al.",
         "Saldır, Savun ve Çekil düğmeleri bütün orduya emir verir.",
         "Savaş alanında bir yere dokun, taçlı komutan oraya gitsin. Yukarı, aşağı ve çapraz da yürür.",
         "Alanı parmağınla kaydır veya üstteki haritaya dokun, uzağı gör.",
         "Düşman kalesinin canı bitince savaşı kazanırsın.",
-        "Her beşinci bölümde kaleni süre bitene kadar korursun. Her onuncu bölümde dev bir patron gelir.",
+        "Her beşinci bölümde kaleni süre bitene kadar korursun. Her onuncu bölümde Kral Ayı gelir.",
       ]}
       tips={[
-        "Önce iki üç madenci al. Altının çabuk çoğalır.",
+        "Önce iki üç madenci al. Kristalin çabuk çoğalır.",
         "Kalkanlıları okçularla birlikte kullan. Kalkanlı önde durur, okçu arkadan vurur.",
         "Düşman dalgası gelirken savun, dalga bitince saldır.",
         "Ok yağmurunu düşmanlar bir araya gelince kullan.",
@@ -25,7 +25,7 @@ export default function Page() {
         "Yıldızlarını Ordunu güçlendir bölümünde harca. Zor bölümler kolaylaşır.",
       ]}
       questions={[
-        ["Kaç asker türü var?", "Altı tür var: madenci, kılıçlı, okçu, kalkanlı, büyücü ve dev. Bölümler ilerledikçe açılırlar."],
+        ["Kaç asker türü var?", "Altı tür var: madenci, kılıçlı, okçu, kalkanlı, fişekçi ve zırhlı ayı. Bölümler ilerledikçe açılırlar."],
         [
           "Üç yıldızı nasıl alırım?",
           "Düşman kalesini hedef süreden önce yık. Koruma bölümlerinde ise kalenin canını yüksek tut. Hedefler oyunun altında yazar.",

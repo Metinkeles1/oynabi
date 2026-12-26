@@ -1,5 +1,5 @@
 import { blokYerlestirme } from "./blok-yerlestirme/meta";
-import { copAdamSavasi } from "./cop-adam-savasi/meta";
+import { copAdamKralligi } from "./cop-adam-kralligi/meta";
 import { dokuzTas } from "./dokuz-tas/meta";
 import { engeldenKac } from "./engelden-kac/meta";
 import { gununPisti } from "./gunun-pisti/meta";
@@ -15,7 +15,7 @@ import type { CategorySlug, GameMeta } from "./types";
 /** Ana sayfa, kategoriler ve site haritası bu listeden oluşur. Takvim yaprağı her gün sıradakini gösterir. */
 export const games: GameMeta[] = [
   renkSiralama,
-  copAdamSavasi,
+  copAdamKralligi,
   tirtilKacisi,
   gununPisti,
   mangala,

@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { drawCastle, drawCoin, drawSpell, drawUnit, sizeOf } from "./art";
+import { GEM, drawCastle, drawGem, drawSpell, drawUnit, sizeOf } from "./art";
 import type { Kind, Spell } from "./levels";
 
 /** Düğmelerdeki resimler savaştaki çizimle aynıdır. */
-export function Icon({ name, className }: { name: Kind | Spell | "castle" | "coin"; className: string }) {
+export function Icon({ name, className }: { name: Kind | Spell | "castle" | "gem"; className: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const ctx = ref.current?.getContext("2d");
@@ -17,7 +17,7 @@ export function Icon({ name, className }: { name: Kind | Spell | "castle" | "coi
       ctx.scale(46, 46);
       return drawSpell(ctx, name);
     }
-    if (name === "coin") return drawCoin(ctx, 60, 60, 42);
+    if (name === "gem") return drawGem(ctx, 60, 62, 46, GEM);
     if (name === "castle") {
       ctx.translate(60, 114);
       ctx.scale(13.5, 13.5);

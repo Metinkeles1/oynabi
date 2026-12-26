@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { levelOf } from "@/lib/level";
 import { Icon } from "./Icon";
-import { copAdamSavasi } from "./meta";
+import { copAdamKralligi } from "./meta";
 import { KINDS, NAMES, UNLOCKS, type Spell } from "./levels";
 import { STATS, unlockedAt, type Stance } from "./rules";
 import { isDaily, type Session, type SessionStatus } from "./session";
@@ -96,11 +96,11 @@ export function Dock({ session, status }: { session: Session; status: SessionSta
               data-locked={locked || undefined}
               data-hint={(kind === "sword" && hintTrain) || undefined}
               disabled={!active || !can.includes(kind)}
-              aria-label={locked ? `${NAMES[kind]}, ${UNLOCKS[kind]}. bölümde açılır` : `${NAMES[kind]}, ${STATS[kind].cost} altın`}
+              aria-label={locked ? `${NAMES[kind]}, ${UNLOCKS[kind]}. bölümde açılır` : `${NAMES[kind]}, ${STATS[kind].cost} kristal`}
               onClick={() => session.train(kind)}
             >
               <Icon name={kind} className="min-h-0 max-w-12 flex-1" />
-              {locked ? <Lock level={UNLOCKS[kind]} /> : <span className="flex items-center gap-1 font-display text-lg leading-none"><span className="coin" />{STATS[kind].cost}</span>}
+              {locked ? <Lock level={UNLOCKS[kind]} /> : <span className="flex items-center gap-1 font-display text-lg leading-none"><span className="gem" />{STATS[kind].cost}</span>}
               {waiting > 0 && (
                 <span className="absolute -top-1 right-0 grid size-5 place-items-center rounded-full bg-[#c9302c] text-xs text-white">{waiting}</span>
               )}
@@ -136,7 +136,7 @@ function StartCard({ session }: { session: Session }) {
   const title = stage.mode === "boss" ? "Patron savaşı!" : stage.mode === "defend" ? "Kaleni koru!" : "Kaleyi yık!";
   const text =
     stage.mode === "boss"
-      ? "Dev patron 50 saniye sonra gelecek."
+      ? "Kral Ayı 50 saniye sonra gelecek."
       : stage.mode === "defend"
         ? `${stage.seconds} saniye dayan.`
         : isDaily(session.day)
@@ -153,7 +153,7 @@ function StartCard({ session }: { session: Session }) {
 
   return (
     <section ref={ref} className="battle-start" aria-label="Savaş başlangıcı">
-      <p className="battle-ribbon">{level === null ? "Günün savaşı" : `Bölüm ${level}`} · {copAdamSavasi.chapters[stage.world]}</p>
+      <p className="battle-ribbon">{level === null ? "Günün savaşı" : `Bölüm ${level}`} · {copAdamKralligi.chapters[stage.world]}</p>
       <h2 className="font-display text-3xl leading-none">{title}</h2>
       <p className="mt-1 leading-tight text-ink-soft">{text}</p>
       {fresh.map((name) => (

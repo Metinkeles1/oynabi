@@ -6,7 +6,7 @@ import { useStoredList, writeStored } from "@/lib/storage";
 import { Icon } from "./Icon";
 import { UPGRADES, UPGRADE_COSTS, noUpgrades, parseUpgrades, spent, upgradesKey } from "./levels";
 
-const ICONS = { attack: "sword", health: "shield", mine: "miner", castle: "castle", spell: "mage", chest: "coin" } as const;
+const ICONS = { attack: "sword", health: "shield", mine: "miner", castle: "castle", spell: "rocketeer", chest: "gem" } as const;
 
 /** Bu oyunda kazanılan yıldızlarla alınan kalıcı güçler. */
 export function Upgrades({ levelsKey, onChange }: { levelsKey: string; onChange: () => void }) {

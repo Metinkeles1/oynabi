@@ -1,5 +1,5 @@
-import { UPGRADES, UPGRADE_COSTS, noUpgrades, spent, type Kind, type Upgrades } from "../src/games/cop-adam-savasi/levels.ts";
-import { FIELD, type Battle } from "../src/games/cop-adam-savasi/rules.ts";
+import { UPGRADES, UPGRADE_COSTS, noUpgrades, spent, type Kind, type Upgrades } from "../src/games/cop-adam-kralligi/levels.ts";
+import { FIELD, type Battle } from "../src/games/cop-adam-kralligi/rules.ts";
 
 /** Yıldızları geliştirmelere eşit dağıtır. */
 export function buyEvenly(stars: number): Upgrades {
@@ -10,7 +10,7 @@ export function buyEvenly(stars: number): Upgrades {
   return upgrades;
 }
 
-const MIX: Kind[] = ["sword", "shield", "archer", "sword", "archer", "mage", "giant", "archer"];
+const MIX: Kind[] = ["sword", "shield", "archer", "sword", "archer", "rocketeer", "bear", "archer"];
 
 /** Orta karar oyuncu: üç dört madenci kurar, karışık ordu toplar, kalabalıklaşınca saldırır. */
 export function playSmart(battle: Battle, tick = 15) {

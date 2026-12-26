@@ -3,27 +3,27 @@ import { levelOf } from "../../lib/level.ts";
 import type { Goals } from "../../lib/stars.ts";
 
 export const LEVELS = 60;
-export type Kind = "miner" | "sword" | "archer" | "shield" | "mage" | "giant";
+export type Kind = "miner" | "sword" | "archer" | "shield" | "rocketeer" | "bear";
 export type Spell = "rain" | "heal";
 export type Mode = "siege" | "defend" | "boss";
 
-export const KINDS: Kind[] = ["miner", "sword", "archer", "shield", "mage", "giant"];
+export const KINDS: Kind[] = ["miner", "sword", "archer", "shield", "rocketeer", "bear"];
 /** Oyuncunun birliklerinin ve büyülerinin açıldığı bölüm */
-export const UNLOCKS: Record<Kind | Spell, number> = { miner: 1, sword: 1, archer: 3, rain: 4, shield: 6, heal: 9, mage: 12, giant: 20 };
-const ENEMY_UNLOCKS: Record<Kind, number> = { miner: Infinity, sword: 1, archer: 4, shield: 8, mage: 15, giant: 23 };
+export const UNLOCKS: Record<Kind | Spell, number> = { miner: 1, sword: 1, archer: 3, rain: 4, shield: 6, heal: 9, rocketeer: 12, bear: 20 };
+const ENEMY_UNLOCKS: Record<Kind, number> = { miner: Infinity, sword: 1, archer: 4, shield: 8, rocketeer: 15, bear: 23 };
 
 export const NAMES: Record<Kind | Spell, string> = {
-  miner: "Madenci", sword: "Kılıçlı", archer: "Okçu", shield: "Kalkanlı", mage: "Büyücü", giant: "Dev", rain: "Ok yağmuru", heal: "Şifa",
+  miner: "Madenci", sword: "Kılıçlı", archer: "Okçu", shield: "Kalkanlı", rocketeer: "Fişekçi", bear: "Zırhlı Ayı", rain: "Ok yağmuru", heal: "Şifa",
 };
 
 /** Kalıcı geliştirmeler, bu oyunda kazanılan yıldızlarla alınır. Hepsi 180 yıldız eder: her bölümde üç yıldız. */
 export const UPGRADES = [
   { id: "attack", name: "Keskin silah", text: "Vuruş gücü" },
   { id: "health", name: "Sağlam zırh", text: "Asker canı" },
-  { id: "mine", name: "Hızlı kazma", text: "Altın geliri" },
+  { id: "mine", name: "Hızlı kazma", text: "Kristal geliri" },
   { id: "castle", name: "Kalın duvar", text: "Kale canı ve okları" },
   { id: "spell", name: "Büyü kitabı", text: "Büyüler çabuk dolar" },
-  { id: "chest", name: "Dolu sandık", text: "Başlangıç altını" },
+  { id: "chest", name: "Dolu sandık", text: "Başlangıç kristali" },
 ] as const;
 export type UpgradeId = (typeof UPGRADES)[number]["id"];
 export type Upgrades = Record<UpgradeId, number>;
@@ -48,7 +48,7 @@ export type Stage = {
   /** Düşmanın can ve vuruş çarpanı */
   strength: number;
   income: number;
-  /** Düşmanın başlangıç altını */
+  /** Düşmanın başlangıç kristali */
   reserve: number;
   castle: number;
   kinds: Kind[];
@@ -100,4 +100,4 @@ export function goalsFor(day: DayKey): Goals {
   return { three, two: 5 * Math.round((three * 1.6) / 5), text: (limit) => `En çok ${clock(limit)}` };
 }
 
-export const upgradesKey = "cop-adam-savasi:upgrades";
+export const upgradesKey = "cop-adam-kralligi:upgrades";

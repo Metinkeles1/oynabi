@@ -8,7 +8,7 @@ import {
 import { milestoneStars, parseBest } from "../src/lib/score.ts";
 import type { GameResult } from "../src/lib/session.ts";
 import { VERSUS_LEVELS, VersusSession, levelFor, type VersusRules } from "../src/lib/versus.ts";
-import { Session as War } from "../src/games/cop-adam-savasi/session.ts";
+import { Session as War } from "../src/games/cop-adam-kralligi/session.ts";
 import { rules as mill } from "../src/games/dokuz-tas/rules.ts";
 import { Session as Words } from "../src/games/gunun-kelimesi/session.ts";
 import { STEP as RACE_STEP, autopilot as raceBot } from "../src/games/gunun-pisti/rules.ts";
@@ -98,7 +98,7 @@ const games: Record<string, (key: string) => GameResult | null> = {
     while (!session.status.won) session.tap(findFree(session.garden, session.gone)[0]);
     return session.result();
   },
-  "cop-adam-savasi": (key) => {
+  "cop-adam-kralligi": (key) => {
     // Önceki bölümlerden ikişer yıldız toplamış oyuncu
     const session = new War(key, () => ({ reach: levelOf(key)!, upgrades: buyEvenly((levelOf(key)! - 1) * 2) }));
     session.start();
@@ -111,7 +111,7 @@ const games: Record<string, (key: string) => GameResult | null> = {
 };
 
 for (const [slug, finish] of Object.entries(games)) {
-  const count = slug === "mangala" || slug === "dokuz-tas" ? VERSUS_LEVELS : slug === "cop-adam-savasi" ? 60 : 30;
+  const count = slug === "mangala" || slug === "dokuz-tas" ? VERSUS_LEVELS : slug === "cop-adam-kralligi" ? 60 : 30;
   const stars: number[] = [];
   let slowest = 0;
   for (let level = 1; level <= count; level++) {

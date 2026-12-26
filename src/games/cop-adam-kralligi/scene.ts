@@ -3,7 +3,7 @@ import { playSound, vibrate } from "@/lib/sound";
 import { drawClouds, drawHills, drawSkyBackdrop } from "../engelden-kac/worlds";
 import { BoardScene, startGame, type Point } from "../kit";
 import { paletteColors } from "../palette";
-import { CASTLE, INK, TEAMS, battleWorlds, drawArrow, drawCastle, drawCoin, drawMine, drawRampart, drawStar, drawUnit, sizeOf, type Pose } from "./art";
+import { CASTLE, GEM, INK, ROCK_KINDS, TEAMS, battleWorlds, drawArrow, drawCastle, drawFirework, drawGem, drawMine, drawRampart, drawRock, drawStar, drawUnit, sizeOf, type Pose } from "./art";
 import { clock } from "./levels";
 import { CROWD, DEPTH, FIELD, GATE, MINE, STEP, SWING, type Effect, type Side, type Unit } from "./rules";
 import type { Session, SessionEvent } from "./session";
@@ -19,6 +19,9 @@ type Ring = { x: number; y: number; color: string; age: number };
 
 /** Kameranın kalelerin arkasında gösterdiği pay */
 const EDGE = 4.2;
+/** Kalenin tamamının göründüğü kamera yeri. */
+const HOME = 0.9;
+const FIREWORKS = ["#ff5a7a", "#ffe066", "#6fd4ff", "#8ff0a0", "#ffffff"];
 const HUD = 58;
 /** Alanın derinliği ekranda bu oranda kısalır. */
 const TILT = 0.76;
@@ -31,7 +34,7 @@ class BattleScene extends BoardScene {
   private unit = 1;
   private ground = 0;
   private view = 1;
-  private camera = 5;
+  private camera = HOME;
   private looking = 0;
   private clock = 0;
   private shaking = 0;
@@ -48,7 +51,7 @@ class BattleScene extends BoardScene {
   private touch: { id: number; from: Point; last: number; moved: boolean; map: boolean } | null = null;
 
   constructor(session: Session) {
-    super("cop-adam-savasi");
+    super("cop-adam-kralligi");
     this.session = session;
   }
 
@@ -224,11 +227,15 @@ class BattleScene extends BoardScene {
     const { battle, status } = this.session;
     if (status.phase === "won") return FIELD;
     if (status.phase === "lost") return 0;
+    // Savaş başlamadan önce kale görünür.
+    if (status.phase === "ready") return HOME;
     const { hero, heroGoal, stance } = battle;
     const army = battle.units.filter(({ side, kind }) => side === 0 && kind !== "miner" && kind !== "hero").map(({ x }) => x);
     // Saldırıda ordunun önü, dokunulunca komutan izlenir.
     if (stance === "attack" && army.length > 0 && !(heroGoal && hero)) return Math.max(...army) + 1.5;
-    if (hero) return hero.x + (stance === "retreat" ? 0 : 2);
+    // Yakında düşman yoksa kaleye yaklaşan komutanla birlikte kalenin tamamı görünür.
+    const quiet = !battle.units.some(({ side, x }) => side === 1 && x < 14);
+    if (hero) return hero.x + (stance === "retreat" ? 0 : 2) - (quiet ? 3.2 * Math.max(0, 1 - hero.x / 7) : 0);
     return Math.max(4, ...army);
   }
 
@@ -267,7 +274,7 @@ class BattleScene extends BoardScene {
     if (effect.type === "boss") {
       this.shaking = 0.6;
       vibrate(80);
-      return this.announce("Dev patron geldi!", "#ff5a4d");
+      return this.announce("Kral Ayı geldi!", "#ff5a4d");
     }
     if (effect.type === "hero") return this.announce("Komutan döndü!", "#ffc928");
     if (effect.type === "wall") {
@@ -286,20 +293,20 @@ class BattleScene extends BoardScene {
       if (unit.kind === "hero") this.announce("Komutan dinleniyor", "#8fc0ff");
       if (unit.boss) {
         this.shaking = 0.5;
-        this.announce("Patron yenildi!", "#ffc928");
+        this.announce("Kral Ayı yenildi!", "#ffc928");
       }
       return;
     }
     if (!("x" in effect)) return;
     const y = this.depth(effect.y);
-    if (effect.type === "gold") {
-      this.floats.push({ x: effect.x + 0.6, y: y + 1.8, text: `+${effect.amount}`, color: "#ffe066", age: 0 });
-      return this.spray(effect.x + 0.6, y + 1, 4, ["#ffc928", "#ffe066"]);
+    if (effect.type === "gems") {
+      this.floats.push({ x: effect.x + 0.6, y: y + 1.8, text: `+${effect.amount}`, color: "#a8f4ff", age: 0 });
+      return this.spray(effect.x + 0.6, y + 1, 4, ["#37c8dc", "#a8f4ff"]);
     }
     if (effect.type === "heal") return this.spray(effect.x, y + 1, 5, ["#7bf0a0", "#ffffff"], { shape: "plus", size: 0.24, fall: -2, life: 0.9, power: 1.2 });
     if (effect.type === "blast") {
-      this.rings.push({ x: effect.x, y: y + 0.6, color: effect.side === 0 ? "#6ff0d0" : "#ff9440", age: 0 });
-      return this.spray(effect.x, y + 0.6, 8, effect.side === 0 ? ["#6ff0d0", "#ffffff"] : ["#ff9440", "#ffe066"], { power: 5 });
+      this.rings.push({ x: effect.x, y: y + 0.6, color: effect.side === 0 ? "#ffe066" : "#ff9440", age: 0 });
+      return this.spray(effect.x, y + 0.6, 14, FIREWORKS, { power: 6, shape: "star", size: 0.13, life: 0.55 });
     }
     this.spray(effect.x, y + 1, 3, effect.type === "block" ? ["#ffffff", "#c3cddd"] : ["#ffe066", "#ffffff"]);
     this.hitSound();
@@ -335,6 +342,7 @@ class BattleScene extends BoardScene {
     ctx.translate(-camera, 0);
     const visible = (x: number, room = 2) => Math.abs(x - camera) < this.view / 2 + room;
 
+    this.drawRocks(ctx, false);
     for (const side of [0, 1] as const) {
       const x = side === 0 ? -1.4 : FIELD + 1.4;
       if (!visible(x, 4)) continue;
@@ -342,9 +350,9 @@ class BattleScene extends BoardScene {
       const image = this.castleImage(side);
       const [w, h] = [CASTLE.width * 0.86, CASTLE.height * 0.86];
       ctx.drawImage(image, x - w / 2 + sway, GATE * TILT - h + 0.35, w, h);
-      ctx.drawImage(this.wallImage(side), (side === 0 ? 0.3 : FIELD - 0.3) - 0.8 + sway, GATE * TILT - 1.7, 1.6, 6);
+      ctx.drawImage(this.wallImage(side), (side === 0 ? 0.3 : FIELD - 0.3) - (side === 0 ? 0.8 : 1.2) + sway, GATE * TILT - 1.7, 2, 6);
     }
-    if (visible(MINE, 3)) ctx.drawImage(this.mineImage(), MINE - 1.9, 1.7 * TILT - 2.45, 4, 2.6);
+    if (visible(MINE, 3)) ctx.drawImage(this.mineImage(), MINE - 1.9, 1.7 * TILT - 3, 4.4, 3.2);
 
     if (this.mark) this.drawMark(ctx, this.mark);
     const place = (item: Unit): Look => this.shown.get(item.id) ?? { x: item.x, y: item.y, face: item.face, walk: 0, phase: 0, flash: 0 };
@@ -362,6 +370,7 @@ class BattleScene extends BoardScene {
       drawUnit(ctx, { side: gone.side, kind: gone.kind, boss: gone.boss, hurt: age < 0.1 });
       ctx.restore();
     }
+    this.drawRocks(ctx, true);
     this.drawShots(ctx);
     this.drawSparks(ctx);
     ctx.restore();
@@ -429,6 +438,34 @@ class BattleScene extends BoardScene {
     }
   }
 
+  /** Kayalar yürünen alanın arka ve ön kenarında durur; hiçbiri askerlerin yolunu kapatmaz. */
+  private drawRocks(ctx: Ctx, front: boolean) {
+    const { world } = this.session.battle.stage;
+    const gap = front ? 5.5 : 2.3;
+    const from = Math.floor((this.camera - this.view / 2) / gap) - 1;
+    for (let i = from; i < from + this.view / gap + 3; i++) {
+      const seed = (((i * 7919 + (front ? 31 : 0)) % 997) + 997) % 997;
+      const x = (i + (seed % 53) / 80) * gap;
+      if (seed % 4 === 0 || x < 3.5 || x > FIELD - 3.5 || (!front && Math.abs(x - MINE) < 2.8)) continue;
+      const size = (front ? 0.42 : 0.55) + (seed % 37) / 90;
+      ctx.save();
+      ctx.translate(x, (front ? DEPTH + 0.75 : -0.25 + (seed % 5) * 0.07) * TILT);
+      ctx.scale(seed % 2 ? size : -size, size);
+      ctx.drawImage(this.rockImage(world, seed % ROCK_KINDS), -1.2, -2.05, 2.4, 2.2);
+      ctx.restore();
+    }
+  }
+
+  private rockImage(world: number, kind: number) {
+    const scale = Math.ceil(this.unit);
+    const key = this.texture(`rock-${world}-${kind}-${scale}`, 2.4 * scale, 2.2 * scale, (ctx) => {
+      ctx.scale(scale, scale);
+      ctx.translate(1.2, 2.05);
+      drawRock(ctx, world, kind);
+    });
+    return this.textures.get(key).getSourceImage() as HTMLCanvasElement;
+  }
+
   private castleImage(side: Side) {
     const level = this.damage(side);
     const scale = Math.ceil(this.unit);
@@ -442,11 +479,12 @@ class BattleScene extends BoardScene {
   }
 
   private mineImage() {
+    const { world } = this.session.battle.stage;
     const scale = Math.ceil(this.unit);
-    const key = this.texture(`gold-mine-${scale}`, 4 * scale, 2.6 * scale, (ctx) => {
+    const key = this.texture(`mine-${world}-${scale}`, 4.4 * scale, 3.2 * scale, (ctx) => {
       ctx.scale(scale, scale);
-      ctx.translate(1.9, 2.45);
-      drawMine(ctx);
+      ctx.translate(2.1, 3);
+      drawMine(ctx, world);
     });
     return this.textures.get(key).getSourceImage() as HTMLCanvasElement;
   }
@@ -479,8 +517,8 @@ class BattleScene extends BoardScene {
     drawUnit(ctx, pose);
     ctx.restore();
     if (hp < maxHp || boss) {
-      const w = boss ? 2.2 : kind === "giant" ? 1.2 : 0.8;
-      const y = -(kind === "mage" ? 2.75 : 2.35) * size + (boss ? -0.1 : 0);
+      const w = boss ? 2.2 : kind === "bear" ? 1.2 : 0.8;
+      const y = -(kind === "rocketeer" ? 2.6 : 2.35) * size + (boss ? -0.1 : 0);
       ctx.fillStyle = INK;
       ctx.beginPath();
       ctx.roundRect(-w / 2 - 0.05, y - 0.05, w + 0.1, 0.24, 0.12);
@@ -509,9 +547,10 @@ class BattleScene extends BoardScene {
   /** Kaleden alanın önüne uzanan sur; ordu kalenin her yerinden saldırabilir. */
   private wallImage(side: Side) {
     const scale = Math.ceil(this.unit);
-    const key = this.texture(`rampart-${side}-${scale}`, 1.6 * scale, 6 * scale, (ctx) => {
+    const key = this.texture(`rampart-${side}-${scale}`, 2 * scale, 6 * scale, (ctx) => {
       ctx.scale(scale, scale);
-      ctx.translate(0.8, 1.7);
+      ctx.translate(side === 0 ? 0.8 : 1.2, 1.7);
+      if (side === 1) ctx.scale(-1, 1);
       drawRampart(ctx, side, (DEPTH + 0.6 - GATE) * TILT);
     });
     return this.textures.get(key).getSourceImage() as HTMLCanvasElement;
@@ -530,24 +569,19 @@ class BattleScene extends BoardScene {
       ctx.save();
       const far = -this.depth(fromY + (toY - fromY) * t);
       ctx.translate(x, far - y);
-      if (kind === "orb") {
-        const color = side === 0 ? "#6ff0d0" : "#ff9440";
-        const pulse = 0.24 + Math.sin(this.clock * 25) * 0.03;
-        ctx.globalAlpha = 0.35;
-        ctx.fillStyle = color;
-        for (const [back, r] of [[0, 0.4], [0.3, 0.26], [0.55, 0.16]]) {
+      if (kind === "rocket") {
+        // Kuyruğu kıvılcımlı havai fişek
+        const way = Math.sign(to - from) || 1;
+        ctx.scale(way, 1);
+        for (let i = 1; i < 6; i++) {
+          ctx.globalAlpha = 1 - i / 6;
+          ctx.fillStyle = FIREWORKS[(i + Math.floor(this.clock * 20)) % FIREWORKS.length];
           ctx.beginPath();
-          ctx.arc(-Math.sign(to - from) * back, 0, r, 0, Math.PI * 2);
+          ctx.arc(-0.25 - i * 0.17, Math.sin(this.clock * 30 + i * 2) * 0.07, 0.13 - i * 0.014, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.globalAlpha = 1;
-        ctx.beginPath();
-        ctx.arc(0, 0, pulse, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.arc(-0.05, -0.05, pulse * 0.45, 0, Math.PI * 2);
-        ctx.fill();
+        drawFirework(ctx, side);
       } else {
         const next = Math.min(1, t + 0.05);
         const slope = t < 1 ? Math.atan2(-(height(next) - y) + (toY - fromY) * TILT * (next - t), (to - from) * (next - t)) : 0;
@@ -606,7 +640,7 @@ class BattleScene extends BoardScene {
     ctx.globalAlpha = 1;
   }
 
-  /** Üst şerit: iki kalenin canı, bütün savaş alanının küçük haritası, altın ve ordu. */
+  /** Üst şerit: iki kalenin canı, bütün savaş alanının küçük haritası, kristal ve ordu. */
   private drawHud(ctx: Ctx, width: number) {
     const { px } = this;
     const { battle } = this.session;
@@ -661,8 +695,8 @@ class BattleScene extends BoardScene {
     }
 
     const row = (HUD + 18) * px;
-    drawCoin(ctx, 20 * px, row, 11 * px);
-    this.write(ctx, String(Math.floor(battle.gold)), 36 * px, row + px, 25 * px, "#ffe066", "left");
+    drawGem(ctx, 20 * px, row, 12 * px, GEM);
+    this.write(ctx, String(Math.floor(battle.gems)), 36 * px, row + px, 25 * px, "#a8f4ff", "left");
     this.write(ctx, `Ordu ${battle.count(0)}/${CROWD}`, width - 12 * px, row + px, 19 * px, "#ffffff", "right");
     if (!battle.hero && this.session.status.phase === "battle") {
       this.write(ctx, `Komutan ${Math.ceil(battle.heroRest)} sn`, width - 12 * px, row + 24 * px, 16 * px, "#ffc928", "right");
@@ -689,7 +723,7 @@ class BattleScene extends BoardScene {
       this.shown.clear();
       this.banner = this.mark = null;
       this.looking = 0;
-      this.camera = this.clampCamera(5);
+      this.camera = this.clampCamera(HOME);
       this.placeLayers();
     } else if (event.type === "start") {
       playSound("complete");

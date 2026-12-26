@@ -33,8 +33,8 @@ export const STATS: Record<Kind | "hero", Stats> = {
   sword: { hp: 105, damage: 14, every: 0.85, range: 1.3, speed: 3.2, cost: 60, train: 2.4 },
   archer: { hp: 60, damage: 13, every: 1.35, range: 8.5, speed: 2.8, cost: 90, train: 3.2 },
   shield: { hp: 270, damage: 12, every: 1.1, range: 1.3, speed: 2.4, cost: 120, train: 4 },
-  mage: { hp: 75, damage: 26, every: 2.2, range: 7.2, speed: 2.4, cost: 180, train: 5.5, area: 2 },
-  giant: { hp: 720, damage: 55, every: 1.9, range: 2, speed: 1.6, cost: 320, train: 8, area: 1.8 },
+  rocketeer: { hp: 75, damage: 26, every: 2.2, range: 7.2, speed: 2.4, cost: 180, train: 5.5, area: 2 },
+  bear: { hp: 720, damage: 55, every: 1.9, range: 2, speed: 1.6, cost: 320, train: 8, area: 1.8 },
   hero: { hp: 300, damage: 18, every: 0.6, range: 1.5, speed: 4.6, cost: 0, train: 0 },
 };
 export const SPELLS: Record<Spell, { wait: number }> = { rain: { wait: 32 }, heal: { wait: 40 } };
@@ -66,18 +66,18 @@ export type Unit = {
   charging: boolean;
   hurt: number;
 };
-export type Shot = { kind: "arrow" | "orb" | "rain"; side: Side; from: number; to: number; fromY: number; toY: number; high: number; time: number; length: number; damage: number; area: number; target: number | "castle" | null };
+export type Shot = { kind: "arrow" | "rocket" | "rain"; side: Side; from: number; to: number; fromY: number; toY: number; high: number; time: number; length: number; damage: number; area: number; target: number | "castle" | null };
 /** Sahnenin çizdiği anlık olaylar; kuralları etkilemez. */
 export type Effect =
   | { type: "hit" | "block" | "blast" | "heal"; x: number; y: number; side: Side }
   | { type: "fall"; unit: Unit }
-  | { type: "gold"; x: number; y: number; amount: number }
+  | { type: "gems"; x: number; y: number; amount: number }
   | { type: "wall"; side: Side; y: number }
   | { type: "wave" | "boss" | "hero" };
 
 const HIT_AT = 0.28;
 export const SWING = 0.5;
-const isRanged = (kind: Unit["kind"]) => kind === "archer" || kind === "mage";
+const isRanged = (kind: Unit["kind"]) => kind === "archer" || kind === "rocketeer";
 
 type Place = { x: number; y: number };
 const distance = (a: Place, b: Place) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -94,7 +94,7 @@ export class Battle {
   effects: Effect[] = [];
   queue: Kind[] = [];
   trained = 0;
-  gold: number;
+  gems: number;
   time = 0;
   stance: Stance = "hold";
   castles: [{ hp: number; max: number }, { hp: number; max: number }];
@@ -103,7 +103,7 @@ export class Battle {
   /** Dokunulan yer; null ise komutan ordunun önünde gider. */
   heroGoal: { x: number; y: number } | null = null;
   winner: Side | null = null;
-  private enemyGold: number;
+  private enemyGems: number;
   private plan: Kind;
   private nextWave: number;
   private bossCame = false;
@@ -119,10 +119,10 @@ export class Battle {
     this.stage = stageFor(day);
     this.upgrades = upgrades;
     this.unlocked = new Set((Object.keys(UNLOCKS) as (Kind | Spell)[]).filter((name) => UNLOCKS[name] <= reach));
-    this.gold = 130 + upgrades.chest * 35;
+    this.gems = 130 + upgrades.chest * 35;
     const wall = 900 * (1 + upgrades.castle * 0.2);
     this.castles = [{ hp: wall, max: wall }, { hp: this.stage.castle, max: this.stage.castle }];
-    this.enemyGold = this.stage.reserve;
+    this.enemyGems = this.stage.reserve;
     this.nextWave = this.stage.firstWave;
     this.plan = this.pickEnemy();
     this.spawn(0, "hero").x = RALLY - 2;
@@ -143,14 +143,14 @@ export class Battle {
   }
 
   canTrain(kind: Kind) {
-    if (this.winner !== null || !this.unlocked.has(kind) || this.gold < STATS[kind].cost || this.queue.length >= QUEUE) return false;
+    if (this.winner !== null || !this.unlocked.has(kind) || this.gems < STATS[kind].cost || this.queue.length >= QUEUE) return false;
     if (kind === "miner" && this.count(0, "miner") + this.queue.filter((item) => item === "miner").length >= MAX_MINERS) return false;
     return this.count(0) + this.queue.length < CROWD;
   }
 
   train(kind: Kind) {
     if (!this.canTrain(kind)) return false;
-    this.gold -= STATS[kind].cost;
+    this.gems -= STATS[kind].cost;
     this.queue.push(kind);
     return true;
   }
@@ -189,7 +189,7 @@ export class Battle {
   step() {
     if (this.winner !== null) return;
     this.time += STEP;
-    this.gold += PASSIVE * (1 + this.upgrades.mine * 0.12) * STEP;
+    this.gems += PASSIVE * (1 + this.upgrades.mine * 0.12) * STEP;
     for (const spell of ["rain", "heal"] as const) this.spells[spell] = Math.max(0, this.spells[spell] - STEP);
     this.trainNext();
     this.playEnemy();
@@ -252,7 +252,7 @@ export class Battle {
   // ---- Düşman ----
 
   private pickEnemy(): Kind {
-    const weights: Partial<Record<Kind, number>> = { sword: 5, archer: 4, shield: 2.5, mage: 1.6, giant: 0.9 };
+    const weights: Partial<Record<Kind, number>> = { sword: 5, archer: 4, shield: 2.5, rocketeer: 1.6, bear: 0.9 };
     const { kinds } = this.stage;
     let left = this.random() * kinds.reduce((sum, kind) => sum + weights[kind]!, 0);
     return kinds.find((kind) => (left -= weights[kind]!) <= 0) ?? kinds[0];
@@ -261,15 +261,15 @@ export class Battle {
   private playEnemy() {
     const { stage } = this;
     // Uzayan savaşta düşmanın madeni tükenir; oyun kilitlenmez.
-    this.enemyGold += stage.income * Math.max(0.1, Math.min(1, 1 - (this.time - 200) / 200)) * STEP;
-    if (this.enemyGold >= STATS[this.plan].cost && this.count(1) < stage.crowd) {
-      this.enemyGold -= STATS[this.plan].cost;
+    this.enemyGems += stage.income * Math.max(0.1, Math.min(1, 1 - (this.time - 200) / 200)) * STEP;
+    if (this.enemyGems >= STATS[this.plan].cost && this.count(1) < stage.crowd) {
+      this.enemyGems -= STATS[this.plan].cost;
       this.spawn(1, this.plan);
       this.plan = this.pickEnemy();
     }
     if (stage.mode === "boss" && !this.bossCame && this.time > 50) {
       this.bossCame = true;
-      this.spawn(1, "giant", true).charging = true;
+      this.spawn(1, "bear", true).charging = true;
       this.effects.push({ type: "boss" });
     }
     if (this.time < this.nextWave) return;
@@ -361,7 +361,7 @@ export class Battle {
       for (let k = i + 1; k < units.length; k++) {
         const b = units[k];
         if (b.side !== a.side || b.kind === "miner") continue;
-        const room = a.kind === "giant" || b.kind === "giant" ? 1.6 : 1.15;
+        const room = a.kind === "bear" || b.kind === "bear" ? 1.6 : 1.15;
         const dx = b.x - a.x;
         const dy = b.y - a.y || (a.id < b.id ? 0.01 : -0.01);
         const gap = Math.hypot(dx, dy);
@@ -408,8 +408,8 @@ export class Battle {
     }
     const amount = Math.round(LOAD * (1 + this.upgrades.mine * 0.12));
     unit.loaded = false;
-    this.gold += amount;
-    this.effects.push({ type: "gold", x: unit.x, y: unit.y, amount });
+    this.gems += amount;
+    this.effects.push({ type: "gems", x: unit.x, y: unit.y, amount });
   }
 
   private attack(unit: Unit, target: Unit | "castle") {
@@ -429,8 +429,8 @@ export class Battle {
     if (isRanged(unit.kind)) {
       const length = 0.25 + Math.abs(to - unit.x) * 0.05;
       this.shots.push({
-        kind: unit.kind === "mage" ? "orb" : "arrow", side: unit.side, from: unit.x, to, fromY: unit.y, toY: foe?.y ?? unit.y,
-        high: unit.kind === "mage" ? 0.6 : 1.2 + Math.abs(to - unit.x) * 0.16, time: 0, length, damage: unit.power, area, target,
+        kind: unit.kind === "rocketeer" ? "rocket" : "arrow", side: unit.side, from: unit.x, to, fromY: unit.y, toY: foe?.y ?? unit.y,
+        high: unit.kind === "rocketeer" ? 0.6 : 1.2 + Math.abs(to - unit.x) * 0.16, time: 0, length, damage: unit.power, area, target,
       });
       return;
     }
@@ -488,7 +488,7 @@ export class Battle {
       }
       const end = { x: shot.to, y: shot.toY };
       if (shot.area > 0) {
-        if (shot.kind === "orb") this.blast(shot.side, shot.to, shot.area, shot.damage, shot.toY);
+        if (shot.kind === "rocket") this.blast(shot.side, shot.to, shot.area, shot.damage, shot.toY);
         else for (const unit of this.units) if (unit.side !== shot.side && distance(unit, end) < shot.area) this.hurt(unit, shot.damage, true);
         continue;
       }

@@ -10,7 +10,7 @@ import { LEVELS, parseUpgrades, upgradesKey } from "./levels";
 import { Session, type Loadout } from "./session";
 import { Upgrades } from "./Upgrades";
 
-const SLUG = "cop-adam-savasi";
+const SLUG = "cop-adam-kralligi";
 const LEVELS_KEY = `${SLUG}:levels`;
 
 function readLoadout(): Loadout {
